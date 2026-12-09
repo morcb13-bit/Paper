@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raising the margin — exceptions of a+b=c versus the swap control</title>
+<meta name="claude:search" content="A moving figure that counts coprime triples a+b=c by how far c exceeds rad(abc), exponent by exponent, and sets them beside a control where c is swapped within the same size band. Play raises the address 13^k one band at a time. A counting view of the abc conjecture.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf7,#151515);--ink:light-dark(#222,#ddd);--card:light-dark(#fff,#202020);--line:light-dark(#ddd,#333)}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:6px 0 12px}
+.ctl{margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
+button{padding:6px 14px;font-size:14px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:6px;position:relative;height:360px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.lg span{display:inline-block;width:12px;height:12px;vertical-align:middle;margin:0 4px 0 12px}
+.desc{font-size:14px;line-height:1.75;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<h1>Raising the margin — exceptions of a+b=c versus the swap control</h1>
+<div class="ctl"><button id="b">▶ Play</button><span id="st"></span>
+<span class="lg"><span style="background:#c0392b"></span>a+b=c (addition)<span style="background:#7f8c8d;opacity:.5"></span>Control: c swapped within the same band (range of 3 draws)</span></div>
+<div class="fig"><svg id="s"></svg></div>
+<div class="desc">
+<p>All coprime triples a+b=c with c ≤ 13<sup>k</sup> are counted, and for each exponent we count how many have c above that power of rad(abc). The horizontal axis is the margin exponent: 1 is c&gt;rad, 1.25 is c⁴&gt;rad⁵, 1.5 is c²&gt;rad³, 2 is c&gt;rad². Every test is an integer comparison only (1.05 is c²⁰&gt;rad²¹, 1.1 is c¹⁰&gt;rad¹¹, 1.2 is c⁵&gt;rad⁶, 1.3 is c¹⁰&gt;rad¹³).</p>
+<p>The grey band is the control. a and b are kept, and only c is swapped for a value of c that actually occurs in the same address band (redrawn until coprime to a and b). The size distribution of c matches addition; the only difference is whether it came from adding. The vertical axis uses a square-root scale.</p>
+<p>Near margin 1, the red line of addition sits above the grey band. Addition has a mechanism that lines up the stacked part of c (for example, subtracting 1 from a power of 3 stacks up 2s). As the margin rises, the red line enters the band, and at 1.5 it falls below. The mechanism of addition works only at the border with no margin, and fades once a margin is demanded.</p>
+</div></div>
+<script>
+{
+const D={"E": ["1", "1.05", "1.1", "1.2", "1.25", "1.3", "1.5", "2"], "real": [[1, 1, 1, 1, 0, 0, 0, 0], [8, 5, 5, 3, 2, 1, 0, 0], [49, 29, 23, 12, 7, 3, 0, 0], [225, 140, 91, 35, 20, 8, 1, 0]], "ctrl": [[[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]], [[8, 6, 5, 1, 1, 0, 0, 0], [6, 5, 4, 3, 3, 3, 0, 0], [7, 7, 7, 4, 4, 3, 1, 0]], [[42, 27, 21, 10, 7, 4, 2, 1], [35, 23, 15, 11, 8, 7, 1, 0], [48, 30, 25, 13, 10, 6, 1, 0]], [[174, 110, 83, 32, 17, 8, 2, 1], [173, 111, 75, 35, 23, 16, 4, 0], [197, 119, 72, 31, 19, 14, 5, 0]]]};
+const s=document.getElementById("s");let K=4,timer=null;
+const mx=Math.max(...D.real[3],...D.ctrl[3].flat());
+function draw(){
+ const W=s.clientWidth,H=s.clientHeight,L=D.E.length,pl=46,pr=16,pt=20,pb=46;
+ const X=i=>pl+(W-pl-pr)*i/(L-1), Y=v=>pt+(H-pt-pb)*(1-Math.sqrt(v/mx));
+ document.getElementById("st").textContent="Address 13^"+K+" (c ≤ "+(13**K)+")";
+ let g="";
+ [0,4,25,100,225].forEach(t=>{if(t<=mx)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="currentColor">${t}</text>`});
+ const C=D.ctrl[K-1],R=D.real[K-1];
+ const lo=D.E.map((_,j)=>Math.min(...C.map(c=>c[j]))),hi=D.E.map((_,j)=>Math.max(...C.map(c=>c[j])));
+ let band="M"+D.E.map((_,j)=>X(j)+","+Y(hi[j])).join("L")+"L"+D.E.map((_,j)=>X(L-1-j)+","+Y(lo[L-1-j])).join("L")+"Z";
+ g+=`<path d="${band}" fill="#7f8c8d" fill-opacity=".35"/>`;
+ g+=`<polyline points="${D.E.map((_,j)=>X(j)+","+Y(R[j])).join(" ")}" fill="none" stroke="#c0392b" stroke-width="2.5"/>`;
+ D.E.forEach((e,j)=>{g+=`<circle cx="${X(j)}" cy="${Y(R[j])}" r="4" fill="#c0392b"/><text x="${X(j)}" y="${Y(R[j])-9}" font-size="11" text-anchor="middle" fill="currentColor">${R[j]}</text><text x="${X(j)}" y="${H-pb+18}" font-size="11" text-anchor="middle" fill="currentColor">${e}</text>`});
+ g+=`<text x="${(W+pl)/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="currentColor">Margin exponent (the power of rad that c exceeds)</text>`;
+ s.innerHTML=g;
+}
+new ResizeObserver(draw).observe(s);
+document.getElementById("b").onclick=()=>{if(timer){clearInterval(timer);timer=null;return}
+ K=1;draw();timer=setInterval(()=>{K++;if(K>4){K=4;clearInterval(timer);timer=null}draw()},1300)};
+draw();
+}
+</script></body></html>
