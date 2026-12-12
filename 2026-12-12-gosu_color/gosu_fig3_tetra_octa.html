@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>四つで囲むと青、六つで囲むとピンク</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="コバルトを酸素4つの正四面体で囲むと青、6つの正八面体で囲むとピンクになることを、回転する立体と反転（星型正八面体）で示す動く図。">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--ink:#e6e6e6;--dim:#8a8f98;--line:#2a2f3a;--accent:#e0b04a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h2{font-size:20px;margin:4px 0 12px}
+canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;cursor:pointer}
+p{line-height:1.8;font-size:14px}.dim{color:var(--dim)}
+</style></head><body><div class="wrap">
+<h2>四つで囲むと青、六つで囲むとピンク</h2>
+<canvas id="c" width="680" height="420"></canvas>
+<div class="ctl"><button id="play">停止</button><button id="step">一歩</button><button id="spd">速さ ×1</button><button id="inv">反転を見せる</button></div>
+<p>中心は同じコバルト（Co²⁺）です。左は酸素4つが正四面体の頂点に並ぶ四面体配位で、ガラスの中の呉須はこの形です。右は酸素（や水）6つが正八面体の頂点に並ぶ八面体配位で、コバルトの水溶液などはこちらの形です。</p>
+<p>頂点の符号を全部返す「反転」をかけると、正八面体は自分自身に重なります。正四面体は重ならず、逆向きの正四面体（点線）になり、元の正四面体と合わせると星型正八面体になります。8つの頂点は立方体の頂点です。反転で重ならない形の中では吸収（d-d 遷移）が強く起き（ラポルテ則）、重なる形の中では弱くなります。四面体配位の呉須がわずかな量で濃い藍になり、八面体配位のコバルトが淡いピンクにとどまるのはこのためです。</p>
+<p class="dim">頂点は整数の座標 (±1,±1,±1)・(±1,0,0) などで持ち、反転は符号を返すだけです。回転して見せる部分は観察者側の表示です。色は 13 帯の足し算で、各帯の値は知識による入力です。</p>
+</div>
+<script>
+const W=[[2,0,6],[2,0,12],[0,2,13],[0,7,12],[0,12,7],[4,12,2],[9,11,0],[12,6,0],[11,2,0],[7,0,0],[3,0,0],[2,0,0],[0,0,0]];
+const TET=[9,11,12,10,6,2,1,1,2,6,9,11,12], OCT=[12,11,9,7,4,5,9,12,12,12,12,12,12];
+function times(n,w){let s=0;for(let i=0;i<n;i++)s+=w;return s}
+function col(keep){let r=0,g=0,b=0;for(let k=0;k<13;k++){r+=times(keep[k],W[k][0]);g+=times(keep[k],W[k][1]);b+=times(keep[k],W[k][2])}return[r,g,b]}
+const tet=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+const tinv=tet.map(p=>p.map(v=>0-v));
+const oct=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const edges=(P,d2)=>{const E=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){let s=0;for(let a=0;a<3;a++){const d=P[i][a]-P[j][a];s+=times(d<0?-d:d,d<0?-d:d)}if(s===d2)E.push([i,j])}return E};
+const Et=edges(tet,8),Eo=edges(oct,2);
+const cube=[[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1],[-1,1,1],[-1,1,-1],[-1,-1,1],[-1,-1,-1]],Ec=edges(cube,4);
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let f=0,run=true,sp=1,showInv=false,auto=true;
+// 観察者側の表示：回転と投影
+function proj(p,cx,cy,s){const a=f*0.012,b=0.45;
+ let X=p[0]*Math.cos(a)+p[2]*Math.sin(a),Z=-p[0]*Math.sin(a)+p[2]*Math.cos(a),Y=p[1];
+ const Y2=Y*Math.cos(b)-Z*Math.sin(b),Z2=Y*Math.sin(b)+Z*Math.cos(b);return[cx+X*s,cy+Y2*s,Z2]}
+function shape(P,E,cx,cy,s,stroke,dash){x.setLineDash(dash||[]);x.strokeStyle=stroke;x.lineWidth=1.6;x.beginPath();
+ for(const e of E){const a=proj(P[e[0]],cx,cy,s),b=proj(P[e[1]],cx,cy,s);x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke();x.setLineDash([])}
+function atoms(P,cx,cy,s,fill){for(const p of P){const q=proj(p,cx,cy,s);x.fillStyle=fill;x.beginPath();x.arc(q[0],q[1],7,0,7);x.fill();x.strokeStyle='#333';x.stroke()}}
+function draw(){
+ x.clearRect(0,0,680,420);
+ x.fillStyle='#e6e6e6';x.font='15px sans-serif';
+ x.fillText('四面体配位（酸素 4）',60,28);x.fillText('八面体配位（酸素・水 6）',390,28);
+ const inv=showInv||(auto&&Math.floor(f/360)%2===1);
+ // 左
+ if(inv){shape(cube,Ec,170,170,70,'#3a3f4a',[2,4]);shape(tinv,Et,170,170,70,'#e0b04a',[6,4]);atoms(tinv,170,170,70,'#e0b04a')}
+ shape(tet,Et,170,170,70,'#9fb3ff');atoms(tet,170,170,70,'#f2f2f2');
+ x.fillStyle='#3a56d0';x.beginPath();x.arc(170,170,10,0,7);x.fill();
+ // 右
+ shape(oct,Eo,500,170,95,'#f0a8c8');atoms(oct,500,170,95,inv?'#e0b04a':'#f2f2f2');
+ x.fillStyle='#d86aa0';x.beginPath();x.arc(500,170,10,0,7);x.fill();
+ x.font='13px sans-serif';x.fillStyle=inv?'#e0b04a':'#8a8f98';
+ x.fillText(inv?'反転 → 逆向きの正四面体（星型正八面体）':'反転をかけると…',40,290);
+ x.fillText(inv?'反転 → 自分自身に重なる':'反転をかけると…',400,290);
+ const ct=col(TET),co=col(OCT);
+ const css=c=>`rgb(${Math.round(c[0]*255/624)},${Math.round(c[1]*255/624)},${Math.round(c[2]*255/624)})`;
+ x.fillStyle=css(ct);x.fillRect(90,310,160,70);x.fillStyle=css(co);x.fillRect(420,310,160,70);
+ x.fillStyle='#e6e6e6';x.fillText(`R ${ct[0]}  G ${ct[1]}  B ${ct[2]}`,90,402);x.fillText(`R ${co[0]}  G ${co[1]}  B ${co[2]}`,420,402);
+}
+function loop(){if(run)f+=sp;draw();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=e=>{run=!run;e.target.textContent=run?'停止':'再生'};
+document.getElementById('step').onclick=()=>{run=false;document.getElementById('play').textContent='再生';f+=30};
+document.getElementById('spd').onclick=e=>{sp=sp===1?2:sp===2?4:1;e.target.textContent='速さ ×'+sp};
+document.getElementById('inv').onclick=e=>{auto=false;showInv=!showInv;e.target.textContent=showInv?'反転を消す':'反転を見せる'};
+loop();
+</script></body></html>

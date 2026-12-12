@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>金と呉須は吸う光が入れ替わっている</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="金と呉須の返す光・吸う光を13帯の足し算で比べ、吸う帯と返す帯が入れ替わっている補色の関係を示す動く図。">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--ink:#e6e6e6;--dim:#8a8f98;--line:#2a2f3a;--accent:#e0b04a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h2{font-size:20px;margin:4px 0 12px}
+canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;cursor:pointer}
+p{line-height:1.8;font-size:14px}.dim{color:var(--dim)}
+</style></head><body><div class="wrap">
+<h2>金と呉須は吸う光が入れ替わっている</h2>
+<canvas id="c" width="680" height="420"></canvas>
+<div class="ctl"><button id="play">停止</button><button id="step">一歩</button><button id="spd">速さ ×1</button></div>
+<p>上の段は金、下の段は呉須（四面体配位のコバルト）です。各帯について、返した光（色つき）と吸った光（灰色）を 12 に分けて示します。帯を左から一本ずつ足していき、返した光の色と吸った光の色を右に並べます。</p>
+<p>足し終えると、金が吸った光は青（B が最大）、呉須が吸った光は黄〜橙（B が最小）になります。金は青を吸って黄を返し、呉須は黄〜橙を吸って青を返します。吸う帯と返す帯の役割が、ちょうど入れ替わっています。</p>
+<p class="dim">返した光の和と吸った光の和を足すと、どちらも白（R=G=B=624）に戻ります。各帯の値は知識による入力で、色は 13 帯の整数の足し算です。明るさへの換算だけが観察者側の表示です。</p>
+</div>
+<script>
+const W=[[2,0,6],[2,0,12],[0,2,13],[0,7,12],[0,12,7],[4,12,2],[9,11,0],[12,6,0],[11,2,0],[7,0,0],[3,0,0],[2,0,0],[0,0,0]];
+const ROWS=[["金",[4,4,4,5,7,10,11,12,12,12,12,12,12]],["呉須",[9,11,12,10,6,2,1,1,2,6,9,11,12]]];
+function times(n,w){let s=0;for(let i=0;i<n;i++)s+=w;return s}
+function bandCss(k){const w=W[k];return `rgb(${Math.round(w[0]*255/13)},${Math.round(w[1]*255/13)},${Math.round(w[2]*255/13)})`}
+function css(c,max){return `rgb(${Math.round(c[0]*255/max)},${Math.round(c[1]*255/max)},${Math.round(c[2]*255/max)})`}
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let t=0,run=true,sp=1,hold=0;
+function draw(){
+ x.clearRect(0,0,680,420);const upto=Math.min(13,t);
+ ROWS.forEach((row,ri)=>{const y0=30+ri*200,keep=row[1];
+  x.fillStyle='#e6e6e6';x.font='15px sans-serif';x.fillText(row[0],20,y0+10);
+  let K=[0,0,0],A=[0,0,0];
+  for(let k=0;k<13;k++){const X=20+k*26,h=keep[k]*10;
+   x.fillStyle='#3a3f4a';x.fillRect(X,y0+24,22,120-h);
+   x.fillStyle=bandCss(k);x.globalAlpha=k<upto?1:0.25;x.fillRect(X,y0+24+120-h,22,h);x.globalAlpha=1;
+   if(k<upto){for(let a=0;a<3;a++){K[a]+=times(keep[k],W[k][a]);A[a]+=times(12-keep[k],W[k][a])}}
+   if(k===upto-1){x.strokeStyle='#e0b04a';x.lineWidth=2;x.strokeRect(X-1,y0+23,24,122);x.lineWidth=1}}
+  x.fillStyle=css(K,624);x.fillRect(380,y0+24,120,90);x.fillStyle=css(A,624);x.fillRect(530,y0+24,120,90);
+  x.strokeStyle='#2a2f3a';x.strokeRect(380,y0+24,120,90);x.strokeRect(530,y0+24,120,90);
+  x.fillStyle='#8a8f98';x.font='12px sans-serif';x.fillText('返した光',380,y0+16);x.fillText('吸った光',530,y0+16);
+  x.fillStyle='#e6e6e6';x.fillText(`${K[0]} / ${K[1]} / ${K[2]}`,380,y0+132);x.fillText(`${A[0]} / ${A[1]} / ${A[2]}`,530,y0+132);
+  if(upto===13){x.fillStyle='#8a8f98';x.fillText(`和 = ${K[0]+A[0]} / ${K[1]+A[1]} / ${K[2]+A[2]}`,380,y0+152)}
+ });
+ x.fillStyle='#8a8f98';x.font='11px sans-serif';x.fillText('395 nm',20,412);x.fillText('755 nm',310,412);
+}
+function advance(){if(t<13)t++;else{hold++;if(hold>10){hold=0;t=0}}}
+let acc=0;function loop(){if(run){acc+=sp;while(acc>=30){acc-=30;advance()}}draw();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=e=>{run=!run;e.target.textContent=run?'停止':'再生'};
+document.getElementById('step').onclick=()=>{run=false;document.getElementById('play').textContent='再生';advance()};
+document.getElementById('spd').onclick=e=>{sp=sp===1?2:sp===2?4:1;e.target.textContent='速さ ×'+sp};
+loop();
+</script></body></html>

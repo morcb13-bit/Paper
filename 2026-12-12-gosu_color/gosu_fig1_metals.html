@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>金・銀・銅は返す光が違う</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="金・銀・銅が光の13本の帯をどれだけ返すかを棒で示し、帯を一本ずつ足して金属の色を作る動く図。暗い背景にスペクトルの棒と色見本が並ぶ。">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--ink:#e6e6e6;--dim:#8a8f98;--line:#2a2f3a;--accent:#e0b04a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h2{font-size:20px;margin:4px 0 12px}
+canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent)}
+p{line-height:1.8;font-size:14px;color:var(--ink)}
+.dim{color:var(--dim)}
+</style></head><body><div class="wrap">
+<h2>金・銀・銅は返す光が違う</h2>
+<canvas id="c" width="680" height="380"></canvas>
+<div class="ctl">
+<button id="m0">金</button><button id="m1">銀</button><button id="m2">銅</button>
+<button id="play">停止</button><button id="step">一歩</button><button id="spd">速さ ×1</button>
+</div>
+<p>白い光を 13 本の帯（395〜755 nm、30 nm 刻み）に分け、金属が各帯を 12 のうちいくつ返すかを棒で示します。返した帯の重みを一本ずつ<b>足していく</b>と、右の色になります。銀はどの帯もほぼ同じだけ返すので R=G=B のまま白く光ります。金は短い側（青）を吸うので黄色に、銅は吸う範囲が緑まで広がるので赤みが強くなります。</p>
+<p class="dim">各帯の返す量は知識として持っている反射率を 12 段に丸めた入力です。色の合成は整数の足し算だけで行い、画面の明るさへの換算だけが観察者側の表示です。</p>
+</div>
+<script>
+const BANDS=[395,425,455,485,515,545,575,605,635,665,695,725,755];
+const W=[[2,0,6],[2,0,12],[0,2,13],[0,7,12],[0,12,7],[4,12,2],[9,11,0],[12,6,0],[11,2,0],[7,0,0],[3,0,0],[2,0,0],[0,0,0]];
+const M=[["金",[4,4,4,5,7,10,11,12,12,12,12,12,12]],["銀",[11,11,11,11,11,11,11,11,11,11,11,11,11]],["銅",[4,5,6,6,6,6,8,11,12,12,12,12,12]]];
+function times(n,w){let s=0;for(let i=0;i<n;i++)s+=w;return s}
+// 観察者側の表示：整数を画面の明るさへ
+function bandCss(k){const w=W[k];return `rgb(${Math.round(w[0]*255/13)},${Math.round(w[1]*255/13)},${Math.round(w[2]*255/13)})`}
+function rgbCss(r,g,b,max){return `rgb(${Math.round(r*255/max)},${Math.round(g*255/max)},${Math.round(b*255/max)})`}
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let mi=0,t=0,run=true,sp=1,hold=0;
+function sums(keep,upto){let r=0,g=0,b=0;for(let k=0;k<upto;k++){r+=times(keep[k],W[k][0]);g+=times(keep[k],W[k][1]);b+=times(keep[k],W[k][2])}return[r,g,b]}
+function draw(){
+ const keep=M[mi][1];x.clearRect(0,0,680,380);
+ x.fillStyle='#8a8f98';x.font='13px sans-serif';
+ x.fillText('入ってくる白い光（各帯 12）',20,22);x.fillText('金属が返す光',20,222);
+ const bx=20,bw=28,gap=4;
+ for(let k=0;k<13;k++){const X=bx+k*(bw+gap);
+  x.fillStyle=bandCss(k);x.globalAlpha=0.9;x.fillRect(X,40+(12-12)*8,bw,96);x.globalAlpha=1;
+  x.fillStyle='#8a8f98';x.font='10px sans-serif';x.fillText(BANDS[k],X+2,150);}
+ // 金属の板
+ x.fillStyle='#3a3f4a';x.fillRect(bx,160,13*(bw+gap)-gap,14);
+ x.fillStyle='#e6e6e6';x.font='13px sans-serif';x.fillText(M[mi][0]+'の表面',bx+6,171);
+ const upto=Math.min(13,t);
+ for(let k=0;k<13;k++){const X=bx+k*(bw+gap);
+  x.strokeStyle='#2a2f3a';x.strokeRect(X,240,bw,96);
+  if(k<upto){const h=keep[k]*8;x.fillStyle=bandCss(k);x.fillRect(X,240+96-h,bw,h);
+   x.fillStyle='#444';x.fillRect(X,240,bw,96-h);
+   x.fillStyle='#e6e6e6';x.font='11px sans-serif';x.fillText(keep[k],X+9,354);}
+  if(k===upto-1){x.strokeStyle='#e0b04a';x.lineWidth=2;x.strokeRect(X-1,239,bw+2,98);x.lineWidth=1}}
+ const s=sums(keep,upto);
+ x.fillStyle=rgbCss(s[0],s[1],s[2],624);x.fillRect(470,60,180,180);
+ x.strokeStyle='#2a2f3a';x.strokeRect(470,60,180,180);
+ x.fillStyle='#e6e6e6';x.font='14px sans-serif';
+ x.fillText(`足した帯：${upto} / 13`,470,270);
+ x.fillText(`R = ${s[0]}`,470,295);x.fillText(`G = ${s[1]}`,470,317);x.fillText(`B = ${s[2]}`,470,339);
+ x.fillStyle='#8a8f98';x.font='11px sans-serif';x.fillText('白は R=G=B=624',470,362);
+}
+function advance(){if(t<13)t++;else{hold++;if(hold>8){hold=0;t=0;mi=(mi+1)%3;mark()}}}
+function mark(){for(let i=0;i<3;i++)document.getElementById('m'+i).classList.toggle('on',i===mi)}
+let acc=0;function loop(){if(run){acc+=sp;while(acc>=30){acc-=30;advance()}}draw();requestAnimationFrame(loop)}
+for(let i=0;i<3;i++)document.getElementById('m'+i).onclick=()=>{mi=i;t=0;hold=0;mark()};
+document.getElementById('play').onclick=e=>{run=!run;e.target.textContent=run?'停止':'再生'};
+document.getElementById('step').onclick=()=>{run=false;document.getElementById('play').textContent='再生';advance()};
+document.getElementById('spd').onclick=e=>{sp=sp===1?2:sp===2?4:1;e.target.textContent='速さ ×'+sp};
+mark();loop();
+</script></body></html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>窯の中で黒が藍になる</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="呉須（酸化コバルト）が窯の温度とともに黒から藍に変わる様子を、コバルトがガラスに散らばり酸素4つに囲まれる絵と色見本で示す動く図。">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--ink:#e6e6e6;--dim:#8a8f98;--line:#2a2f3a;--accent:#e0b04a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h2{font-size:20px;margin:4px 0 12px}
+canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;cursor:pointer}
+p{line-height:1.8;font-size:14px}.dim{color:var(--dim)}
+</style></head><body><div class="wrap">
+<h2>窯の中で黒が藍になる</h2>
+<canvas id="c" width="680" height="400"></canvas>
+<div class="ctl"><button id="play">停止</button><button id="step">一歩</button><button id="spd">速さ ×1</button></div>
+<p>左は呉須のコバルト（濃い丸）と、溶けたあとにそのまわりに並ぶ酸素（白い点）、右は返ってくる光の色です。焼く前の呉須は酸化コバルト（Co₃O₄）の結晶の粉で、どの帯もほとんど吸うので黒く見えます。約 900 ℃で酸化コバルト（II）（CoO）に変わり、1,200 ℃を超えて釉薬が溶けたガラスになると、コバルトは結晶を離れて一つずつガラスに散らばります。散らばったコバルトのまわりには酸素が<b>4つ</b>、正四面体の頂点に並びます（四面体配位）。この形になったコバルトは黄〜赤の帯だけを吸い、青を通します。光は下の白い素地で返り、藍として見えます。</p>
+<p class="dim">温度は 20 ℃刻みの整数で進めます。1,200 ℃から 1,300 ℃までの 5 歩（20 分割の重み）で、結晶の帯の返し方（各帯 1）から四面体の帯の返し方へ、整数の重みで足し合わせて移ります。各帯の値と温度の目安は知識による入力で、明るさへの換算だけが観察者側の表示です。</p>
+</div>
+<script>
+const W=[[2,0,6],[2,0,12],[0,2,13],[0,7,12],[0,12,7],[4,12,2],[9,11,0],[12,6,0],[11,2,0],[7,0,0],[3,0,0],[2,0,0],[0,0,0]];
+const BLACK=[1,1,1,1,1,1,1,1,1,1,1,1,1], TET=[9,11,12,10,6,2,1,1,2,6,9,11,12];
+function times(n,w){let s=0;for(let i=0;i<n;i++)s+=w;return s}
+function bandCss(k){const w=W[k];return `rgb(${Math.round(w[0]*255/13)},${Math.round(w[1]*255/13)},${Math.round(w[2]*255/13)})`}
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let T=20,run=true,sp=1,hold=0;
+// コバルトの位置：結晶（格子）と散らばった先、どちらも整数の座標
+const N=16,lat=[],dis=[];
+for(let i=0;i<N;i++){lat.push([130+(i%4)*22,150+Math.floor(i/4)*22]);}
+let seed=7;function rnd(m){seed=(seed*1103+12345)%65536;return seed%m}
+for(let i=0;i<N;i++){dis.push([40+rnd(300),70+rnd(260)])}
+function prog(){if(T<=1200)return 0;if(T>=1300)return 20;return Math.floor((T-1200)/5)}
+function draw(){
+ x.clearRect(0,0,680,400);const p=prog();
+ // 釉薬：溶けると透明なガラス
+ const glaze=T>=1200;
+ x.fillStyle=glaze?'#1f2a33':'#20232b';x.fillRect(20,40,340,320);
+ x.fillStyle='#d9d4c7';x.fillRect(20,360,340,12);
+ x.fillStyle='#8a8f98';x.font='12px sans-serif';x.fillText(glaze?'溶けた釉薬（ガラス）':'釉薬（まだ粉）',26,58);x.fillText('白い素地',26,392);
+ for(let i=0;i<N;i++){
+  // 観察者側の表示：位置の内分
+  const X=lat[i][0]+(dis[i][0]-lat[i][0])*p/20, Y=lat[i][1]+(dis[i][1]-lat[i][1])*p/20;
+  if(p===20){ // 4つの酸素を正四面体の頂点に（投影）
+   const o=[[0,-12],[-11,6],[11,6],[0,2]];
+   x.strokeStyle='#8899aa';x.beginPath();for(const q of o.slice(0,3)){x.moveTo(X,Y);x.lineTo(X+q[0],Y+q[1])}x.stroke();
+   x.strokeStyle='#556';x.beginPath();x.moveTo(X+o[0][0],Y+o[0][1]);x.lineTo(X+o[1][0],Y+o[1][1]);x.lineTo(X+o[2][0],Y+o[2][1]);x.closePath();x.stroke();
+   x.fillStyle='#fff';for(const q of o){x.beginPath();x.arc(X+q[0],Y+q[1],2.2,0,7);x.fill()}
+  }
+  x.fillStyle=p===20?'#3a56d0':(p>0?'#2a2f55':'#111');
+  x.beginPath();x.arc(X,Y,6,0,7);x.fill();x.strokeStyle='#555';x.stroke();
+ }
+ // 色：結晶と四面体を整数の重みで足す
+ let r=0,g=0,b=0;
+ for(let k=0;k<13;k++){const km=times(BLACK[k],20-p)+times(TET[k],p);
+  r+=times(km,W[k][0]);g+=times(km,W[k][1]);b+=times(km,W[k][2]);}
+ const MAX=624*20; // 白の値 × 20
+ x.fillStyle=`rgb(${Math.round(r*255/MAX)},${Math.round(g*255/MAX)},${Math.round(b*255/MAX)})`;
+ x.fillRect(400,50,250,150);x.strokeStyle='#2a2f3a';x.strokeRect(400,50,250,150);
+ x.fillStyle='#e6e6e6';x.font='bold 26px sans-serif';x.fillText(`${T} ℃`,400,240);
+ x.font='13px sans-serif';
+ const st=T<900?'Co₃O₄ の結晶（黒）':T<1200?'CoO に変わる・釉薬はまだ粉':p<20?'ガラスに溶け出す':'四面体配位の Co²⁺（藍）';
+ x.fillText(st,400,265);
+ x.fillStyle='#8a8f98';x.fillText(`R ${r}  G ${g}  B ${b}`,400,290);x.fillText(`白 = ${MAX}`,400,310);
+ // 帯の棒
+ for(let k=0;k<13;k++){const km=times(BLACK[k],20-p)+times(TET[k],p);const h=Math.round(km*60/240);
+  x.fillStyle=bandCss(k);x.fillRect(400+k*19,390-h,15,h);}
+ x.fillStyle='#8a8f98';x.font='11px sans-serif';x.fillText('返す光（395→755 nm）',400,326);
+}
+function advance(){if(T<1300)T+=20;else{hold++;if(hold>40){hold=0;T=20}}}
+let acc=0;function loop(){if(run){acc+=sp;while(acc>=4){acc-=4;advance()}}draw();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=e=>{run=!run;e.target.textContent=run?'停止':'再生'};
+document.getElementById('step').onclick=()=>{run=false;document.getElementById('play').textContent='再生';advance()};
+document.getElementById('spd').onclick=e=>{sp=sp===1?2:sp===2?4:1;e.target.textContent='速さ ×'+sp};
+loop();
+</script></body></html>
