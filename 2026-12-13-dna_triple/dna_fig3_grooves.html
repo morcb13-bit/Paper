@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>三本の席のうち二本を埋めると、溝は 1:2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="三重らせんの断面で、三本の席のうち二本を埋めると溝が1:2になることを示す動く図。DNAの小溝・大溝と三重鎖DNAの大溝を並べる。">
+<style>
+body{margin:0;font-family:sans-serif;background:#fff;color:#222}
+h1{font-size:18px;margin:12px 16px 4px}
+#c{display:block;margin:0 auto;max-width:100%}
+.ctl{text-align:center;margin:6px 0}
+.ctl button,.ctl select{font-size:14px;margin:0 4px}
+#info{text-align:center;font-size:14px;min-height:20px}
+p{font-size:14px;line-height:1.7;margin:8px 16px}
+</style></head><body>
+<h1>三本の席のうち二本を埋めると、溝は 1:2</h1>
+<canvas id="c" width="560" height="420"></canvas>
+<div id="info"></div>
+<div class="ctl"><button id="pp">停止</button><button id="st">一歩</button>
+<select id="sp"><option value="3000">ゆっくり</option><option value="1800" selected>ふつう</option><option value="900">はやく</option></select></div>
+<p>らせんを軸に垂直に切った断面です。三重らせんの三本の席は、どの高さで切っても均等に並びます。らせんを上へたどると、断面は回っていきます。</p>
+<p>二本の席（青・橙）を埋めると、空きは 1 席分と 2 席分になり、溝の比は 1:2 になります。教科書の B型DNA では、小溝が約 12 Å、大溝が約 22 Å です。三重鎖DNAでは、三本目の鎖が大溝に入ってフーグスティーン塩基対をつくります。</p>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const col=['#2a6fdb','#e07a1f','#9a9a9a'];
+const S=['三本の席','二本を埋める','溝を数える：1 席分と 2 席分','教科書：小溝 約 12 Å・大溝 約 22 Å','三重鎖DNA：三本目の鎖が大溝に入る'];
+let k=0,t=0,timer=null;
+function seat(j){return t+j*2*Math.PI/3-Math.PI/2;}
+function draw(){g.clearRect(0,0,560,420);const cx=200,cy=210,R=130;
+ g.strokeStyle='#e4e4e4';g.lineWidth=2;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+ if(k>=2){g.lineWidth=14;g.lineCap='butt';
+  g.strokeStyle='rgba(42,111,219,0.18)';g.beginPath();g.arc(cx,cy,R,seat(0),seat(1));g.stroke();
+  g.strokeStyle='rgba(224,122,31,0.18)';g.beginPath();g.arc(cx,cy,R,seat(1),seat(0)+2*Math.PI);g.stroke();
+  g.fillStyle='#333';g.font='15px sans-serif';
+  let a=(seat(0)+seat(1))/2;g.fillText('小溝 1',cx+Math.cos(a)*(R+30)-22,cy+Math.sin(a)*(R+30)+5);
+  a=seat(2);g.fillText('大溝 2',cx+Math.cos(a)*(R+34)-22,cy+Math.sin(a)*(R+34)+5);}
+ for(let j=0;j<3;j++){const x=cx+Math.cos(seat(j))*R,y=cy+Math.sin(seat(j))*R;
+  const filled=(k>=1&&j<2)||(k>=4&&j==2);
+  g.lineWidth=2;g.setLineDash(filled?[]:[4,4]);g.strokeStyle=col[j];
+  g.fillStyle=filled?col[j]:'#fff';g.beginPath();g.arc(x,y,13,0,7);g.fill();g.stroke();g.setLineDash([]);}
+ if(k>=3){const x0=380,y0=150;g.fillStyle='#333';g.font='14px sans-serif';
+  g.fillText('小溝 12 Å',x0,y0-8);g.fillStyle='rgba(42,111,219,0.5)';g.fillRect(x0,y0,12*6,16);
+  g.fillStyle='#333';g.fillText('大溝 22 Å',x0,y0+42);g.fillStyle='rgba(224,122,31,0.5)';g.fillRect(x0,y0+50,22*6,16);
+  g.fillStyle='#333';g.fillText('2 × 小溝 = 24 Å',x0,y0+92);g.strokeStyle='#888';g.strokeRect(x0,y0+100,24*6,16);}
+ document.getElementById('info').textContent=S[k];}
+function step(){k=(k+1)%S.length;}
+function loop(){t+=0.004;draw();requestAnimationFrame(loop);}
+function play(){clearInterval(timer);timer=setInterval(step,+document.getElementById('sp').value);}
+document.getElementById('pp').onclick=function(){if(timer){clearInterval(timer);timer=null;this.textContent='再生';}else{play();this.textContent='停止';}};
+document.getElementById('st').onclick=step;
+document.getElementById('sp').onchange=()=>{if(timer)play();};
+play();loop();
+</script></body></html>

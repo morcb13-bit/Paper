@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>3次元では正四面体のらせんは閉じない</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="正四面体を面でつないだ三重らせん（Boerdijk–Coxeter らせん）を3次元で積み上げる動く図。三本の鎖を色分けし、上から見た回り角で30個目でも閉じないことを示す。">
+<style>
+body{margin:0;font-family:sans-serif;background:#fff;color:#222}
+h1{font-size:18px;margin:12px 16px 4px}
+#c{display:block;margin:0 auto;max-width:100%}
+.ctl{text-align:center;margin:6px 0}
+.ctl button,.ctl select{font-size:14px;margin:0 4px}
+#info{text-align:center;font-size:14px;min-height:20px}
+p{font-size:14px;line-height:1.7;margin:8px 16px}
+</style></head><body>
+<h1>3次元では正四面体のらせんは閉じない</h1>
+<canvas id="c" width="560" height="460"></canvas>
+<div id="info"></div>
+<div class="ctl"><button id="pp">停止</button><button id="st">一歩</button>
+<select id="sp"><option value="1200">ゆっくり</option><option value="600" selected>ふつう</option><option value="250">はやく</option></select></div>
+<p>正四面体を面と面で一つずつつないでいくと、頂点は三本の鎖に分かれ、三重らせんの階段になります（Boerdijk–Coxeter らせん）。三本の鎖を青・橙・灰で塗り分けています。</p>
+<p>頂点が一つ進むたびに、らせんの軸のまわりを約 131.8° 回ります。30 個つないでも回り角は 0° に戻らず、3 次元の中では、らせんはどこまで行っても閉じません。</p>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const r=3*Math.sqrt(3)/10,h=1/Math.sqrt(10),th=Math.acos(-2/3);
+const MAX=33;const P=[];for(let n=0;n<MAX+3;n++)P.push([r*Math.cos(n*th),r*Math.sin(n*th),n*h]);
+const col=['#2a6fdb','#e07a1f','#9a9a9a'];
+let k=1,rot=0,timer=null,hold=0,cz=0;
+function proj(p){const c=Math.cos(rot),s=Math.sin(rot);const x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c,z=p[2]-cz;
+ const d=4.2,f=d/(d-y*0.9);return [230+x*150*f,230-z*150*f,y];}
+function draw(){g.clearRect(0,0,560,460);const nv=k+3;cz+=(Math.max(1.2,(nv-1)*h-1.2)-cz)*0.08;
+ const E=[];for(let i=0;i<nv;i++)for(let j=1;j<=3;j++)if(i+j<nv)E.push([i,i+j]);
+ E.sort((a,b)=>(proj(P[a[0]])[2]+proj(P[a[1]])[2])-(proj(P[b[0]])[2]+proj(P[b[1]])[2]));
+ for(const [i,j] of E){const a=proj(P[i]),b=proj(P[j]);
+  if(j-i==3){g.strokeStyle=col[i%3];g.lineWidth=4;}else{g.strokeStyle='#cfcfcf';g.lineWidth=1.2;}
+  g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+ for(let i=0;i<nv;i++){const a=proj(P[i]);g.fillStyle=col[i%3];g.beginPath();g.arc(a[0],a[1],(i==0||i==30)?7:4,0,7);g.fill();}
+ const ox=470,oy=95,orr=62;g.strokeStyle='#ddd';g.lineWidth=1;g.beginPath();g.arc(ox,oy,orr,0,7);g.stroke();
+ g.fillStyle='#555';g.font='12px sans-serif';g.fillText('上から見た回り角',ox-48,oy+orr+18);
+ for(let i=0;i<nv;i++){const a=i*th-Math.PI/2;g.fillStyle=col[i%3];g.beginPath();g.arc(ox+Math.cos(a)*orr,oy+Math.sin(a)*orr,(i==0||i==30)?6:3,0,7);g.fill();}
+ if(nv>30){g.strokeStyle='#c00';g.lineWidth=1.5;for(const i of [0,30]){const a=i*th-Math.PI/2;g.beginPath();g.moveTo(ox,oy);g.lineTo(ox+Math.cos(a)*orr,oy+Math.sin(a)*orr);g.stroke();}}
+ let ang=((30*th*180/Math.PI)%360);
+ document.getElementById('info').textContent=k<30?('正四面体 '+k+' 個'):('正四面体 '+k+' 個 ── 頂点 30 の回り角 '+ang.toFixed(1)+'°（0° に戻らない）');}
+function step(){if(hold>0){hold--;return;}k++;if(k>MAX){k=1;}if(k==30)hold=4;}
+function loop(){rot+=0.004;draw();requestAnimationFrame(loop);}
+function play(){clearInterval(timer);timer=setInterval(step,+document.getElementById('sp').value);}
+document.getElementById('pp').onclick=function(){if(timer){clearInterval(timer);timer=null;this.textContent='再生';}else{play();this.textContent='停止';}};
+document.getElementById('st').onclick=()=>{k++;if(k>MAX)k=1;};
+document.getElementById('sp').onchange=()=>{if(timer)play();};
+play();loop();
+</script></body></html>
