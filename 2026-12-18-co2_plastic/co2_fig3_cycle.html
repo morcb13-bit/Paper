@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>図3 CO₂ が開いて、また閉じる</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#fbfaf7;color:#222;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}.wrap{max-width:760px;margin:0 auto;padding:16px}h1{font-size:18px;margin:4px 0 10px}
+canvas{width:100%;max-width:720px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:6px;touch-action:none}
+.ctl{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;font-size:14px;flex-wrap:wrap}.ctl button{padding:4px 12px;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}.ctl button.on{background:#333;color:#fff}
+p,li{font-size:14px;line-height:1.75}.k{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:3px}</style></head><body><div class="wrap">
+<h1>図3　CO₂ が開いて、また閉じる ― 炭素の四つの頂点の座り替え ―</h1>
+<canvas id="c" width="720" height="640"></canvas>
+<div class="ctl"><button id="play" class="on">止める</button><button id="next">次の段へ</button><label><input type="checkbox" id="spin" checked> 回して見る</label></div>
+<p>CO₂ の炭素（中央の灰色）の正四面体は、最初から最後まで同じ場所から動きません。変わるのは、炭素の四つの頂点に誰が座っているかだけです。C・N・O は 2 段、H は 1 段のギャスケットです。</p>
+<ul>
+<li><span class="k" style="background:#787878"></span>C　<span class="k" style="background:#3464c8"></span>N　<span class="k" style="background:#cd3c32"></span>O　<span class="k" style="background:#ebebe1;border:1px solid #bbb"></span>H　<span class="k" style="background:#78afd7"></span>Ca。CO₂ から来た原子は橙、アミンは緑、グアニジニウムは紫がかった色です。</li>
+<li>段 1：CO₂ の炭素は、O 二つと辺を一本ずつ分け合い、四つの頂点を使い切っています（2＋2＝4）。アミンの N は、頂点を 3 つ使い、1 つ空いています。</li>
+<li>段 1 → 2：N が炭素の頂点を一つ取りに来ます。炭素の頂点は 4 つしかないので、N が近づいた側の O が、辺（頂点 2 つ）を頂点 1 つに減らします。N が来るのと O が開くのは同時です（黄色の球が、N の座る頂点）。</li>
+<li>段 2：カルバメートです（2＋1＋1＝4）。N の空いた頂点は 1 から 0 に、O の空いた頂点は 2 から 3 になりました。空いた頂点が一つ、N から O へ移ったことになり、N が＋、O が−です。N が余分に持っていた H はグアニジンへ移り、N の空いた頂点は 1 に戻ります。</li>
+<li>段 3：グアニジニウムが二点の塩橋で留まります（図1）。</li>
+<li>段 4：N が席を離れ、水酸化物イオンの O が同じ席に座ります（2＋1＋1＝4）。炭酸イオンです。そこへ Ca²⁺（水色、4 段のギャスケット）が来て、二つの O⁻ に一点ずつ、2 点で留まります（黄色の球）。CaCO₃ です。アミンは離れて元に戻ります。</li>
+<li>段の数は周期の数に合わせています（H 1 段、C・N・O 2 段、P 3 段、Ca 4 段）。こうすると、どの原子も一番小さい正四面体の大きさが同じになります。Ca²⁺ と O⁻ の点は、塩橋と同じく、Ca のギャスケットの頂点が O の空いた頂点に重なるところです。</li>
+<li>座標はすべて整数です。どの段も決めごと（重なり 0、規則外の分け合い 0）を満たすことを確かめています。図にするところだけ小数に直しています。</li>
+</ul></div>
+<script>
+const DATA={"names": ["Ck", "Oa", "Ob", "Na", "H(Na)", "H(Na)x", "Cm", "H(Cm)1", "H(Cm)2", "H(Cm)3", "g_Gc", "g_N2", "g_H(N2)a", "g_H(N2)b", "g_N1", "g_H(N1)", "g_Gm", "g_H(Gm)1", "g_H(Gm)2", "g_H(Gm)3", "g_N3", "g_H(N3)a", "g_H(N3)b", "Oc", "Hx_g", "Ca"], "K": [{"Ck": [[0, 0, 0], [12, 12, 0], [12, 0, 12], [0, 12, 12]], "Oa": [[12, 24, 12], [0, 12, 12], [0, 24, 0], [12, 12, 0]], "Ob": [[12, 0, 12], [0, -12, 12], [0, 0, 0], [12, -12, 0]], "Na": [[-30, -30, -30], [-42, -42, -30], [-42, -30, -42], [-30, -42, -42]], "H(Na)": [[-42, -42, -30], [-48, -48, -30], [-42, -48, -24], [-48, -42, -24]], "H(Na)x": [[-30, -42, -42], [-30, -48, -48], [-24, -42, -48], [-24, -48, -42]], "Cm": [[-54, -30, -54], [-42, -18, -54], [-42, -30, -42], [-54, -18, -42]], "H(Cm)1": [[-54, -30, -54], [-60, -36, -54], [-60, -30, -60], [-54, -36, -60]], "H(Cm)2": [[-42, -18, -54], [-36, -12, -54], [-42, -12, -60], [-36, -18, -60]], "H(Cm)3": [[-54, -18, -42], [-54, -12, -36], [-60, -18, -36], [-60, -12, -42]], "g_Gc": null, "g_N2": null, "g_H(N2)a": null, "g_H(N2)b": null, "g_N1": null, "g_H(N1)": null, "g_Gm": null, "g_H(Gm)1": null, "g_H(Gm)2": null, "g_H(Gm)3": null, "g_N3": null, "g_H(N3)a": null, "g_H(N3)b": null, "Oc": null, "Hx_g": null}, {"Ck": [[0, 0, 0], [12, 12, 0], [12, 0, 12], [0, 12, 12]], "Oa": [[12, 24, 12], [0, 12, 12], [0, 24, 0], [12, 12, 0]], "Ob": [[24, 0, 24], [12, -12, 24], [12, 0, 12], [24, -12, 12]], "Na": [[0, 0, 0], [-12, -12, 0], [-12, 0, -12], [0, -12, -12]], "H(Na)": [[-12, -12, 0], [-18, -18, 0], [-12, -18, 6], [-18, -12, 6]], "H(Na)x": [[0, -12, -12], [0, -18, -18], [6, -12, -18], [6, -18, -12]], "Cm": [[-24, 0, -24], [-12, 12, -24], [-12, 0, -12], [-24, 12, -12]], "H(Cm)1": [[-24, 0, -24], [-30, -6, -24], [-30, 0, -30], [-24, -6, -30]], "H(Cm)2": [[-12, 12, -24], [-6, 18, -24], [-12, 18, -30], [-6, 12, -30]], "H(Cm)3": [[-24, 12, -12], [-24, 18, -6], [-30, 12, -6], [-30, 18, -12]], "g_Gc": null, "g_N2": null, "g_H(N2)a": null, "g_H(N2)b": null, "g_N1": null, "g_H(N1)": null, "g_Gm": null, "g_H(Gm)1": null, "g_H(Gm)2": null, "g_H(Gm)3": null, "g_N3": null, "g_H(N3)a": null, "g_H(N3)b": null, "Oc": null, "Hx_g": [[0, -12, -12], [0, -18, -18], [6, -12, -18], [6, -18, -12]]}, {"Ck": [[0, 0, 0], [12, 12, 0], [12, 0, 12], [0, 12, 12]], "Oa": [[12, 24, 12], [0, 12, 12], [0, 24, 0], [12, 12, 0]], "Ob": [[24, 0, 24], [12, -12, 24], [12, 0, 12], [24, -12, 12]], "Na": [[0, 0, 0], [-12, -12, 0], [-12, 0, -12], [0, -12, -12]], "H(Na)": [[-12, -12, 0], [-18, -18, 0], [-12, -18, 6], [-18, -12, 6]], "H(Na)x": null, "Cm": [[-24, 0, -24], [-12, 12, -24], [-12, 0, -12], [-24, 12, -12]], "H(Cm)1": [[-24, 0, -24], [-30, -6, -24], [-30, 0, -30], [-24, -6, -30]], "H(Cm)2": [[-12, 12, -24], [-6, 18, -24], [-12, 18, -30], [-6, 12, -30]], "H(Cm)3": [[-24, 12, -12], [-24, 18, -6], [-30, 12, -6], [-30, 18, -12]], "g_Gc": [[30, 18, 36], [42, 18, 24], [42, 30, 36], [30, 30, 24]], "g_N2": [[42, 18, 24], [30, 18, 36], [30, 6, 24], [42, 6, 36]], "g_H(N2)a": [[30, 6, 24], [24, 0, 24], [30, 0, 18], [24, 6, 18]], "g_H(N2)b": [[42, 6, 36], [42, 0, 42], [48, 0, 36], [48, 6, 42]], "g_N1": [[54, 42, 36], [42, 42, 48], [42, 30, 36], [54, 30, 48]], "g_H(N1)": [[54, 42, 36], [60, 42, 30], [60, 48, 36], [54, 48, 30]], "g_Gm": [[30, 42, 60], [42, 42, 48], [42, 54, 60], [30, 54, 48]], "g_H(Gm)1": [[30, 42, 60], [24, 42, 66], [24, 36, 60], [30, 36, 66]], "g_H(Gm)2": [[42, 54, 60], [48, 60, 60], [42, 60, 66], [48, 54, 66]], "g_H(Gm)3": [[30, 54, 48], [30, 60, 42], [24, 60, 48], [24, 54, 42]], "g_N3": [[30, 42, 12], [18, 42, 24], [18, 30, 12], [30, 30, 24]], "g_H(N3)a": [[30, 42, 12], [36, 42, 6], [36, 48, 12], [30, 48, 6]], "g_H(N3)b": [[18, 30, 12], [12, 24, 12], [18, 24, 6], [12, 30, 6]], "Oc": null, "Hx_g": [[32, 36, 38], [32, 30, 32], [38, 36, 32], [38, 30, 38]]}, {"Ck": [[0, 0, 0], [12, 12, 0], [12, 0, 12], [0, 12, 12]], "Oa": [[12, 24, 12], [0, 12, 12], [0, 24, 0], [12, 12, 0]], "Ob": [[24, 0, 24], [12, -12, 24], [12, 0, 12], [24, -12, 12]], "Na": [[-30, -30, -30], [-42, -42, -30], [-42, -30, -42], [-30, -42, -42]], "H(Na)": [[-42, -42, -30], [-48, -48, -30], [-42, -48, -24], [-48, -42, -24]], "H(Na)x": null, "Cm": [[-54, -30, -54], [-42, -18, -54], [-42, -30, -42], [-54, -18, -42]], "H(Cm)1": [[-54, -30, -54], [-60, -36, -54], [-60, -30, -60], [-54, -36, -60]], "H(Cm)2": [[-42, -18, -54], [-36, -12, -54], [-42, -12, -60], [-36, -18, -60]], "H(Cm)3": [[-54, -18, -42], [-54, -12, -36], [-60, -18, -36], [-60, -12, -42]], "g_Gc": null, "g_N2": null, "g_H(N2)a": null, "g_H(N2)b": null, "g_N1": null, "g_H(N1)": null, "g_Gm": null, "g_H(Gm)1": null, "g_H(Gm)2": null, "g_H(Gm)3": null, "g_N3": null, "g_H(N3)a": null, "g_H(N3)b": null, "Oc": [[0, 0, 0], [-12, -12, 0], [-12, 0, -12], [0, -12, -12]], "Hx_g": null, "Ca": [[15, -3, 36], [-33, -51, 36], [-33, -3, -12], [15, -51, -12]]}], "vN": [0, 0, 0], "contacts": [[24, 0, 24], [12, 24, 12]], "capts": [[12, -12, 24], [-12, -12, 0]]};
+const CAP=["段 1　CO₂ とアミン　炭素の頂点 2＋2＝4（空きなし）／ N の空いた頂点 1","段 2　N が座り、O の辺が頂点になる　2＋1＋1＝4 ／ 空いた頂点が N（1→0）から O（2→3）へ","段 3　グアニジニウムと二点の塩橋　2＋1＋1＝4","段 4　N の席に O が座り、Ca²⁺ が二つの O⁻ に 2 点で留まる（CaCO₃）"];
+function mid(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];}
+function gasket(T,n){if(n==0)return [T];let o=[];for(let i=0;i<4;i++){const c=T.map(v=>mid(T[i],v));o=o.concat(gasket(c,n-1));}return o;}
+function elem(k){if(k=="Ca")return "Ca";const n=k.replace(/^g_/,"");if(n.startsWith("H"))return "H";if(n[0]=="G")return "C";return n[0];}
+function grp(k){if(k=="Ca")return "x";if(k.startsWith("g_")||k=="Hx_g")return "g";if(k=="Ck"||k=="Oa"||k=="Ob"||k=="Oc")return "c";return "a";}
+const EC={C:[120,120,120],N:[52,100,200],O:[205,60,50],H:[235,235,225],Ca:[120,175,215]};const TINT={c:[255,190,90],a:[120,220,150],g:[150,120,255],x:[200,230,255]};
+const FACES=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');let yaw=-0.8,pitch=0.35,drag=null,last=null,play=true,T=0;
+const HOLD=2600,MOVE=1800,SEG=HOLD+MOVE,NS=DATA.K.length;
+let ctr=DATA.K[0].Ck.reduce((a,v)=>a.map((x,i)=>x+v[i]/4),[0,0,0]);
+const sc=cv.width/175;
+function pr(p){let x=p[0]-ctr[0],y=p[1]-ctr[1],z=p[2]-ctr[2];let c=Math.cos(yaw),s=Math.sin(yaw);let X=c*x-s*y,Y=s*x+c*y;
+ let cp=Math.cos(pitch),sp=Math.sin(pitch);let Z=cp*z-sp*Y,D=sp*z+cp*Y;return [cv.width/2+X*sc,cv.height/2+20-Z*sc,D];}
+function ease(u){return u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;}
+function shade(c,f,tint){let r=c[0]*0.72+tint[0]*0.28,g=c[1]*0.72+tint[1]*0.28,b=c[2]*0.72+tint[2]*0.28;return "rgb("+Math.round(r*f)+","+Math.round(g*f)+","+Math.round(b*f)+")";}
+function frame(){const seg=Math.floor(T/SEG)%NS,loc=T%SEG,u=loc<HOLD?0:ease((loc-HOLD)/MOVE);const A=DATA.K[seg],B=DATA.K[(seg+1)%NS];
+ const out=[];for(const k of DATA.names){const a=A[k],b=B[k];let V=null,al=1;
+  if(a&&b){if(seg==NS-1){V=u<0.5?a:b;al=u<0.5?1-2*u:2*u-1;}else V=a.map((v,i)=>v.map((x,j)=>x+(b[i][j]-x)*u));}
+  else if(a){V=a;al=1-u;}else if(b){V=b;al=u;}
+  if(V&&al>0.01)out.push([k,V,al]);}
+ return {seg,u,out};}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);const F=frame();const tris=[];
+ for(const [k,V,al] of F.out){const e=elem(k);const st=e=="H"?1:(e=="Ca"?4:2);for(const t of gasket(V,st))for(const f of FACES){const q=[t[f[0]],t[f[1]],t[f[2]]].map(pr);tris.push([q,EC[e],TINT[grp(k)],al,(q[0][2]+q[1][2]+q[2][2])/3]);}}
+ tris.sort((a,b)=>b[4]-a[4]);const L=[0.3,0.4,0.85];
+ for(const [q,c,tint,al] of tris){const n=[(q[1][1]-q[0][1])*(q[2][2]-q[0][2])-(q[1][2]-q[0][2])*(q[2][1]-q[0][1]),(q[1][2]-q[0][2])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][2]-q[0][2]),(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])];
+  const nl=Math.hypot(...n)||1;const f=0.55+0.45*Math.abs((n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/nl);
+  ctx.globalAlpha=al;ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);ctx.lineTo(q[1][0],q[1][1]);ctx.lineTo(q[2][0],q[2][1]);ctx.closePath();ctx.fillStyle=shade(c,f,tint);ctx.fill();ctx.strokeStyle="rgba(0,0,0,0.15)";ctx.lineWidth=0.4;ctx.stroke();}
+ ctx.globalAlpha=1;const s=F.seg,u=F.u;
+ if(s==0&&u>0&&u<1){const p=pr(DATA.vN);ctx.beginPath();ctx.arc(p[0],p[1],10,0,7);ctx.fillStyle="#f1c40f";ctx.fill();ctx.strokeStyle="#7d6608";ctx.lineWidth=1.5;ctx.stroke();}
+ if(s==2&&u==0)for(const c of DATA.contacts){const p=pr(c);ctx.beginPath();ctx.arc(p[0],p[1],8,0,7);ctx.fillStyle="#f1c40f";ctx.fill();ctx.strokeStyle="#7d6608";ctx.stroke();}
+ if(s==3&&u==0)for(const c of DATA.capts){const p=pr(c);ctx.beginPath();ctx.arc(p[0],p[1],8,0,7);ctx.fillStyle="#f1c40f";ctx.fill();ctx.strokeStyle="#7d6608";ctx.stroke();}
+ ctx.fillStyle="#234";ctx.font="15px sans-serif";ctx.fillText(CAP[s],12,24);}
+function tick(t){if(last===null)last=t;const dt=Math.max(0,t-last);last=t;if(play)T+=dt;if(document.getElementById('spin').checked&&!drag)yaw+=dt*0.00025;draw();requestAnimationFrame(tick);}
+document.getElementById('play').onclick=e=>{play=!play;e.target.textContent=play?"止める":"動かす";e.target.classList.toggle('on',play);};
+document.getElementById('next').onclick=()=>{T=(Math.floor(T/SEG)+1)*SEG%(SEG*NS);};
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pitch];cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*0.01;pitch=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*0.01));});
+cv.addEventListener('pointerup',()=>{drag=null;});
+requestAnimationFrame(tick);
+</script></body></html>

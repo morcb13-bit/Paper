@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>図2 点を外すのに一歩ずつ ― 衝撃で硬くなる ―</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#fbfaf7;color:#222;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}.wrap{max-width:760px;margin:0 auto;padding:16px}h1{font-size:18px;margin:4px 0 10px}
+canvas{width:100%;max-width:720px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:6px}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;font-size:14px;flex-wrap:wrap}.ctl button{padding:4px 10px;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}.ctl button.on{background:#333;color:#fff}
+p,li{font-size:14px;line-height:1.75}</style></head><body><div class="wrap">
+<h1>図2　点を外すのに一歩ずつ ― 衝撃で硬くなる ―</h1>
+<canvas id="c" width="720" height="560"></canvas>
+<div class="ctl"><span>橋：</span><button data-p="2" class="on">2 点の塩橋</button><button data-p="1">1 点の橋</button><button data-p="0">共有結合</button></div>
+<div class="ctl"><span>押し方：</span><button data-k="1" class="on">衝撃（毎歩）</button><button data-k="2">2 歩ごと</button><button data-k="5">ゆっくり（5 歩ごと）</button><button id="rs">はじめから</button></div>
+<p>上の板を右へ一つずつずらし、下の板との間の橋 12 本が受ける力（ずれの和）を数えるオートマトンです。使うのは整数と足し算だけです。</p>
+<ul>
+<li>橋は、ずれが残っている間、一歩ごとに点を一つ外します。点が 0 になると、その場で掴み直します（ずれが 0 に戻る）。2 点の塩橋は外すのに 2 歩、1 点の橋は 1 歩かかります。共有結合は外れません。</li>
+<li>下のグラフは、板を一つずらした歩ごとに記録した力 σ です。上の行の R は、記録した σ の和です。</li>
+<li>2 点の塩橋では、毎歩押すと R は 1080、2 歩ごと以上にゆっくり押すと 720 で、比は 3 : 2 です。1 点の橋はどの押し方でも 720、共有結合はどの押し方でも 21960 で、押す速さによりません。</li>
+<li>硬くなるのは、押す間隔が、橋を外すのにかかる歩数より短いときだけです。</li>
+</ul></div>
+<script>
+const N=12,U=60;let P=2,K=1,a,q,u,t,R,hist,timer=0;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function reset(){a=Array(N).fill(0);q=Array(N).fill(P||1);u=0;t=0;R=0;hist=[];}
+function step(){if(u>=U)return;t++;if(t%K==0){u++;let s=0;for(let i=0;i<N;i++)s+=u-a[i];R+=s;hist.push(s);}
+ if(P==0)return;for(let i=0;i<N;i++){if(u-a[i]>0){q[i]--;if(q[i]==0){a[i]=u;q[i]=P;}}else q[i]=P;}}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);const W=cv.width,gx=26,x0=90,yT=70,yB=200;
+ ctx.fillStyle="#555";ctx.fillRect(x0-40,yT-18,N*40+80,16);ctx.fillStyle="#888";ctx.fillRect(x0-40,yB+2,N*40+80,16);
+ for(let i=0;i<N;i++){const xb=x0+i*40,s=u-a[i];const xt=xb+Math.min(s,8)*gx/2;
+  ctx.strokeStyle=P==0?"#333":(s==0?"#16a085":"#c0392b");ctx.lineWidth=2+Math.min(s,6);ctx.beginPath();ctx.moveTo(xt,yT-2);ctx.lineTo(xb,yB+2);ctx.stroke();
+  const nq=P==0?0:q[i];for(let j=0;j<nq;j++){ctx.beginPath();ctx.arc(xb+(j-(nq-1)/2)*10,yB-8,4,0,7);ctx.fillStyle="#f1c40f";ctx.fill();}}
+ ctx.fillStyle="#234";ctx.font="14px sans-serif";ctx.fillText("ずれ u = "+u+"　歩 t = "+t+"　力 σ = "+(hist.length?hist[hist.length-1]:0)+"　R = Σσ = "+R,12,24);
+ const gy0=520,gh=260,gw=W-80;ctx.strokeStyle="#999";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(50,gy0);ctx.lineTo(50+gw,gy0);ctx.moveTo(50,gy0);ctx.lineTo(50,gy0-gh);ctx.stroke();
+ const ymax=P==0?N*U:N*4;ctx.fillStyle="#666";ctx.font="12px sans-serif";ctx.fillText("σ",30,gy0-gh+10);ctx.fillText(String(ymax),12,gy0-gh+24);ctx.fillText("板をずらした回数 →",50+gw-120,gy0+16);
+ ctx.strokeStyle="#c0392b";ctx.lineWidth=2;ctx.beginPath();hist.forEach((s,i)=>{const x=50+(i+1)*gw/U,y=gy0-Math.min(s,ymax)*gh/ymax;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+function loop(){timer++;if(timer%6==0){step();if(u>=U&&timer%300==0)reset();}draw();requestAnimationFrame(loop);}
+document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{P=+b.dataset.p;document.querySelectorAll('button[data-p]').forEach(x=>x.classList.toggle('on',x==b));reset();});
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{K=+b.dataset.k;document.querySelectorAll('button[data-k]').forEach(x=>x.classList.toggle('on',x==b));reset();});
+document.getElementById('rs').onclick=reset;
+reset();requestAnimationFrame(loop);
+</script></body></html>
