@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>読み枠と段 ― 二つの枠が同居する</title>
+<meta name="claude:search" content="読み枠と段。DNAの番地の上に、3ずつ進む読み枠の頭と7ずつ進む段の頭を並べ、途中に塩基を差し込んだときに下流でどちらの枠が元の位置に戻るかを動かして見る図。3と7は互いに素なので両方そろうのは21ごと。整数と足し算だけで位置を出している。コドンの読み枠と7塩基周期の二重フレームの説明図。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 並びに L 塩基を差し込み、読み枠（3 ずつ）と段（7 ずつ）の位相が下流で保たれるかを見る。
+   L を 3 ずつ足した数にすると読み枠が、7 ずつ足した数にすると段が、21 ずつ足した数にすると両方が保たれる。 */
+:root{
+  --bg:#eef0ec; --panel:#f8f9f6; --ink:#1d2622; --muted:#5d6a63; --rule:#c9d0ca;
+  --pos:#1f5fa8; --neg:#b0452a; --glow:#f0c53a; --cell:#ffffff; --off:#dfe3de;
+  --display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a17; --panel:#1c2420; --ink:#e4ebe6; --muted:#9aa8a0; --rule:#34403a;
+  --pos:#6fa8ec; --neg:#ec8a6c; --glow:#f0c53a; --cell:#232c27; --off:#1a201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a17; --panel:#1c2420; --ink:#e4ebe6; --muted:#9aa8a0; --rule:#34403a;
+  --pos:#6fa8ec; --neg:#ec8a6c; --glow:#f0c53a; --cell:#232c27; --off:#1a201d; color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;padding-inline:16px;padding-block:20px 28px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.4rem,4vw,2.1rem);margin:0;text-wrap:balance;letter-spacing:.02em}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px;display:grid;gap:12px;min-width:0}
+.say{font-weight:700;min-height:1.5em;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.say em{font-style:normal;background:var(--glow);color:#1d2622;padding:2px 8px;border-radius:4px;font-family:var(--mono)}
+.tag{font-family:var(--mono);font-size:.8rem;padding:2px 8px;border-radius:4px;border:1px solid var(--rule)}
+.tag.keep{background:var(--pos);border-color:var(--pos);color:var(--bg)}
+.tag.lose{background:var(--off);color:var(--muted)}
+.lab{font-size:.82rem;color:var(--muted);font-family:var(--mono)}
+.strip{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:2px}
+.strip div{height:22px;display:grid;place-items:center;border-radius:4px;font-size:.52rem;font-family:var(--mono);
+  background:var(--cell);border:1px solid var(--rule);color:var(--muted)}
+.strip div.c3{background:var(--pos);border-color:var(--pos);color:var(--bg)}
+.strip div.c7{background:var(--neg);border-color:var(--neg);color:var(--bg)}
+.strip div.both{background:var(--glow);border-color:var(--glow);color:#1d2622;font-weight:700}
+.strip div.ins{background:var(--off);border-color:transparent;color:var(--muted);opacity:.65}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-family:var(--body);font-weight:700;color:var(--ink);background:var(--panel);
+  border:1px solid var(--rule);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--pos);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:.88rem;color:var(--muted)}
+.desc{color:var(--muted);line-height:1.8;max-width:64ch;margin:0}
+.desc b{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>読み枠と段 ― 二つの枠が同居する</h1>
+
+  <div class="controls">
+    <button id="play" class="on">停止</button>
+    <button id="step">一歩</button>
+    <span class="note">　差し込む長さ L</span>
+    <button data-l="3">3</button><button data-l="5">5</button>
+    <button data-l="7">7</button><button data-l="21" class="on">21</button>
+  </div>
+
+  <div class="box">
+    <div class="say" id="say">&nbsp;</div>
+    <div class="lab">もとの並び</div>
+    <div class="strip" id="a"></div>
+    <div class="lab" id="labB">L 塩基を差し込んだあと</div>
+    <div class="strip" id="b"></div>
+    <div class="key">
+      <span><i style="background:var(--pos)"></i>読み枠の頭（3 ずつ）</span>
+      <span><i style="background:var(--neg)"></i>段の頭（7 ずつ）</span>
+      <span><i style="background:var(--glow)"></i>両方そろう（21 ごと）</span>
+      <span><i style="background:var(--off)"></i>差し込んだ塩基</span>
+    </div>
+  </div>
+
+  <p class="desc">
+    上は、もとの並びです。番地 1 から数えて <b>3 ずつ</b>進んだところに読み枠の頭（青）が、
+    <b>7 ずつ</b>進んだところに段の頭（赤）が立ちます。3 と 7 は互いに素なので、
+    二つが同じ番地に来るのは <b>21 ごと</b>だけです（金）。一行が 21 枡なので、もとの並びでは行の頭が必ず金になります。
+  </p>
+  <p class="desc">
+    下は、途中に L 塩基を差し込んだあとです。差し込んだ分（灰）より下流で、枠の頭がもとと同じ番地に戻るかどうかを見ます。
+    L が 3 ずつ足した数なら<b>読み枠だけ</b>が戻り、7 ずつ足した数なら<b>段だけ</b>が戻ります。
+    21 ずつ足した数なら<b>両方</b>が戻り、どちらでもない L ではどちらも戻りません。
+  </p>
+  <p class="desc">
+    枠の頭の位置は、番地から枠の幅を引けるだけ引いて出しています。割り算も小数も使っていません。
+    画面に枡を並べるところだけが観察者側の表示です。
+  </p>
+</div>
+
+<script>
+(() => {
+  // --- 整数と足し算・引き算だけ ---
+  const mod = (n, m) => { let r = n; while (r >= m) r = r - m; return r; };   // 引けるだけ引く
+  const head3 = n => mod(n - 1, 3) === 0;   // 読み枠の頭
+  const head7 = n => mod(n - 1, 7) === 0;   // 段の頭
+
+  const BASE = 42;        // もとの並びの長さ（21 の 2 つ分）
+  const P = 22;           // 差し込む場所（最初の 21 の直後）
+  let L = 21, shown = 0, playing = true;
+
+  const A = document.getElementById('a'), B = document.getElementById('b'),
+        say = document.getElementById('say'), labB = document.getElementById('labB');
+
+  function cell(text, cls) {
+    const d = document.createElement('div');
+    d.textContent = text; if (cls) d.className = cls; return d;
+  }
+  function mark(n) { const a = head3(n), b = head7(n); return a && b ? 'both' : a ? 'c3' : b ? 'c7' : ''; }
+
+  function drawA() {
+    A.innerHTML = '';
+    for (let n = 1; n <= BASE; n++) A.append(cell(n, mark(n)));
+  }
+
+  // 下の並び：P の手前までもと通り、そこに shown 枚だけ差し込み、以降は下流
+  function drawB() {
+    B.innerHTML = '';
+    for (let n = 1; n < P; n++) B.append(cell(n, mark(n)));
+    for (let i = 0; i < shown; i++) B.append(cell('+', 'ins'));
+    for (let n = P; n <= BASE; n++) B.append(cell(n, mark(n + shown)));
+  }
+
+  // 下流で枠の頭がもとと同じ番地に戻るか：番地 n の枡が、もとと同じ色かどうかを数える
+  function verdict() {
+    let keep3 = true, keep7 = true;
+    for (let n = P; n <= BASE; n++) {
+      if (head3(n) !== head3(n + shown)) keep3 = false;
+      if (head7(n) !== head7(n + shown)) keep7 = false;
+    }
+    return [keep3, keep7];
+  }
+
+  function paint() {
+    drawB();
+    const [k3, k7] = verdict();
+    labB.textContent = `${shown} 塩基を差し込んだあと`;
+    say.innerHTML = `<em>L = ${shown}</em>`
+      + `<span class="tag ${k3 ? 'keep' : 'lose'}">読み枠 ${k3 ? '戻る' : 'ずれる'}</span>`
+      + `<span class="tag ${k7 ? 'keep' : 'lose'}">段 ${k7 ? '戻る' : 'ずれる'}</span>`;
+  }
+
+  function tick() { shown = shown + 1; if (shown > L) shown = 0; paint(); }
+
+  const playBtn = document.getElementById('play');
+  const setPlay = v => { playing = v; playBtn.textContent = v ? '停止' : '再生'; playBtn.classList.toggle('on', v); };
+  playBtn.onclick = () => setPlay(!playing);
+  document.getElementById('step').onclick = () => { setPlay(false); tick(); };
+  document.querySelectorAll('[data-l]').forEach(btn => btn.onclick = () => {
+    L = +btn.dataset.l; shown = 0;
+    document.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === btn));
+    paint(); setPlay(true);
+  });
+
+  drawA(); paint();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPlay(false);
+
+  let acc = 0, last = performance.now();
+  function loop(t) {
+    const dt = (t - last) / 1000; last = t;
+    if (playing) { acc += dt * 2.2; while (acc >= 1) { acc -= 1; tick(); } }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
