@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図36-1　直角三角形を継ぎ足すと、渦巻の腕になる</title>
+<meta name="claude:search" content="対数螺旋の作り方の動く図。中心から見て直角の向きに、半径に比例した長さを足すことをくり返すと、同じ形の直角三角形が並んで渦巻銀河の腕の形になる。ピタゴラス数の組を替えると巻き具合が変わる。いつも同じ長さを足す対照では、腕の巻き方が一定にならない。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図36-1　直角三角形を継ぎ足すと、渦巻の腕になる</h1>
+    <div class="sub">いまの点から、中心に対して直角の向きへ b / a 倍の長さを足す。a² ＋ b² ＝ c² なので、半径は毎歩 c / a 倍</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="直角三角形の継ぎ足しでできる対数螺旋"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <span id="ps" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">直角三角形 (a, b, c)</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">歩数</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">巻き角（円から外へ開く角）</div><div class="v" id="r-p"></div></div>
+      <div class="cell"><div class="k">四分の一周で半径は</div><div class="v" id="r-g"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>黄色いギャスケットが、いまの点から直角に曲がって、半径に比例した長さだけ進む。中心・前の点・新しい点で、直角三角形が一つできる。次の三角形は、前の三角形を回して大きくしただけの、同じ形である。</p>
+    <p>点をつなぐと対数螺旋になる。どこを取っても、円から外へ開く角（巻き角）が同じなので、大きくしても小さくしても同じ形に見える。反対側にも同じ操作をして、腕を二本にした。</p>
+    <p>三角形の形を替えると、巻き角が替わる。(12, 5, 13) は約 11° で、きつく巻く。(45, 28, 53) は約 16°、(4, 3, 5) は約 19° で、ゆるく開く。</p>
+    <p>「同じ長さを足す」では、三角形の形が毎歩変わり、外へ行くほど巻きがきつくなる。</p>
+    <p class="note">次の点は、足し算と b 倍・a 倍だけで決まる。ギャスケットの大きさと、画面に置く換算は表示。銀河の星や重力は入っていない、形だけの図である。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+const SET=[['(12, 5, 13)',12,5,13],['(45, 28, 53)',45,28,53],['(4, 3, 5)',4,3,5],['(3, 4, 5)',3,4,5],['対照：同じ長さを足す',0,0,0]];
+let si=0,P,n,acc=0,hold=0,playing=true; const CX=480,CY=360,RM=325,R0=7;
+function pick(i){ si=i; n=0; hold=0; acc=0; const [,a,b]=SET[i]; P=[[R0,0]]; while(P.length<900){ const [x,y]=P[P.length-1], r=Math.hypot(x,y); if(r>RM) break; const f=a?b/a:R0*7/r; P.push([x-f*y,y+f*x]); } [...$('ps').children].forEach((e,j)=>e.style.fontWeight=j===i?'700':'400'); }
+function draw(){ sky(); const g=ctx.createRadialGradient(CX,CY,2,CX,CY,60); g.addColorStop(0,'rgba(255,225,160,.9)'); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.fillStyle=g; ctx.fillRect(CX-60,CY-60,120,120);
+  const N=Math.min(P.length-1,Math.floor(n)), fr=Math.min(1,n-Math.floor(n));
+  [1,-1].forEach(s=>{ const Q=k=>[CX+s*P[k][0],CY-s*P[k][1]];
+    for(let k=0;k<N;k++){ const A=Q(k),B=Q(k+1); ctx.strokeStyle=s>0?'#6f9dff':'#ff9d5c'; ctx.globalAlpha=k>N-14?.55:.16; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(CX,CY); ctx.lineTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.closePath(); if(k===N-1){ ctx.fillStyle=ctx.strokeStyle; ctx.globalAlpha=.22; ctx.fill(); ctx.globalAlpha=.9; } ctx.stroke(); }
+    ctx.globalAlpha=1; ctx.strokeStyle=s>0?'#a9c3ff':'#ffc79c'; ctx.lineWidth=2.6; ctx.beginPath(); for(let k=0;k<=N;k++){ const A=Q(k); k?ctx.lineTo(A[0],A[1]):ctx.moveTo(A[0],A[1]); } ctx.stroke();
+    for(let k=0;k<=N;k++){ const A=Q(k), r=Math.hypot(P[k][0],P[k][1]), z=5+r*.055; if(k&&r<30&&k%2) continue; gasket(A[0],A[1],z,k%2?1:-1,s>0?'#8db2ff':'#ffb27d'); }
+    if(N<P.length-1){ const A=Q(N),B=Q(N+1); ctx.strokeStyle='#ffe45c'; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(A[0]+(B[0]-A[0])*fr,A[1]+(B[1]-A[1])*fr); ctx.stroke(); gasket(A[0]+(B[0]-A[0])*fr,A[1]+(B[1]-A[1])*fr,22,1,'#ffe45c'); } });
+  text(SET[si][0],24,44,si===4?'#ff9d8f':'#ffe45c',24); text(si===4?'三角形の形が、毎歩変わる':'どの三角形も同じ形',24,76,'#dfe5f0',18); }
+function read(){ const [t,a,b,c]=SET[si]; $('r-t').textContent=a?t:'毎歩ちがう'; $('r-n').textContent=Math.min(P.length-1,Math.floor(n)); const k=Math.min(P.length-2,Math.floor(n)), r1=Math.hypot(...P[k]), r2=Math.hypot(...P[k+1]), th=Math.atan2(P[k][0]*P[k+1][1]-P[k][1]*P[k+1][0],P[k][0]*P[k+1][0]+P[k][1]*P[k+1][1]), tp=Math.log(r2/r1)/th; $('r-p').textContent=(Math.atan(tp)*57.29578).toFixed(1)+'°'; $('r-g').textContent=a?Math.exp(tp*Math.PI/2).toFixed(2)+' 倍':'一定でない'; }
+SET.forEach((s,i)=>{ const b=document.createElement('button'); b.textContent=s[0]; b.onclick=()=>pick(i); $('ps').appendChild(b); });
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ if(n<P.length-1) n=Math.min(P.length-1,n+dt*$('speed').value/4*P.length/11000); else if((hold+=dt)>3200) pick((si+1)%SET.length); } draw(); read(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+pick(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
