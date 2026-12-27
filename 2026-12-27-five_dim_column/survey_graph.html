@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世論調査を5次元のグラフに載せる</title>
+<meta name="claude:search" content="1988年チリ国民投票の世論調査を、学歴・年齢・地域・性別・投票先の5つの軸に載せた動く多次元グラフ。止める次元を選び、落とした軸は足し合わせるか、一つの値だけを窓で残す">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+<style>
+.axes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+.axes button{min-width:4.2em}
+.axes .in,.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.axes .pick{outline:2px solid var(--par);outline-offset:1px}
+.axes .bar{width:2px;height:28px;background:var(--par)}
+select{font-family:var(--f-body);font-size:.88rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>世論調査を5次元のグラフに載せる</h1>
+    <div class="sub">1988 年、チリの国民投票の前に行われた調査。2,521 人を、学歴・年齢・地域・性別・投票先の 5 本の軸に置く</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="5つの軸を持つ世論調査の、回る多次元グラフ"></canvas>
+    <div class="ctrl" id="dims"><label>止める次元</label></div>
+    <div class="axes" id="axes"></div>
+    <div class="axes" id="wins"></div>
+    <div class="ctrl"><button id="auto">自動で見せる</button><button id="play">止める</button></div>
+    <div class="read">
+      <div class="cell"><div class="k">写っている人数</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">点の数（升目）</div><div class="v" id="r-c"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>丸の広さは、その升目にいる人数。色は投票先で、橙が賛成、青が反対、灰が未定、濃い灰が棄権。投票先の軸を落とすと、丸の中が投票先の割り合いで塗り分けられる。</p>
+    <p><b>軸を落とす</b>とは、その軸に沿って人数を足し合わせること。<b>窓</b>で一つの値を選ぶと、足し合わせずに、その値の人だけを残す。</p>
+    <p>2 次元で「年齢と投票先」を見ると、年齢が上がるほど賛成の割合が増える。ところが窓で「初等教育」の人だけにすると、その傾きは消える。年齢の高い組には、賛成の多い初等教育の人がたくさんいて、それが全体の傾きの一部を作っていた。中等と高等の人だけで見ると、傾きは残る。</p>
+    <p>軸の名前を二つ続けて押すと、入れ替わる。</p>
+    <p class="note">賛成はピノチェト大統領の任期をさらに 8 年延ばすこと、反対は延ばさないこと。調査は 1988 年 4〜5 月で、10 月の投票の結果ではない。学歴・年齢・投票先のどれかに答えのない 179 人は除いた。地域は北から南へ並べたが、並び順と間隔に数の意味はない。割合は、人数を割って四捨五入した表示である。データ：R の carData パッケージの Chile（出典は FLACSO/Chile）。</p>
+  </section>
+</div>
+<script>
+const T=[[[0,0,1,0,0],3],[[0,0,1,1,1],2],[[0,0,2,0,1],1],[[0,0,2,0,2],1],[[0,0,0,0,3],1],[[0,0,0,1,2],1],[[0,0,0,1,0],2],[[0,0,4,0,1],3],[[0,0,4,0,2],1],[[0,0,4,0,0],2],[[0,0,4,1,1],1],[[0,0,4,1,0],1],[[0,0,3,0,2],1],[[0,0,3,1,1],1],[[0,1,1,0,3],2],[[0,1,1,0,1],5],[[0,1,1,0,2],7],[[0,1,1,0,0],10],[[0,1,1,1,3],3],[[0,1,1,1,1],12],[[0,1,1,1,2],5],[[0,1,1,1,0],5],[[0,1,2,0,2],1],[[0,1,2,0,0],4],[[0,1,2,1,1],1],[[0,1,2,1,0],1],[[0,1,0,0,3],3],[[0,1,0,0,1],4],[[0,1,0,0,2],1],[[0,1,0,0,0],12],[[0,1,0,1,1],3],[[0,1,0,1,2],1],[[0,1,0,1,0],2],[[0,1,4,0,3],2],[[0,1,4,0,1],6],[[0,1,4,0,2],3],[[0,1,4,0,0],23],[[0,1,4,1,3],1],[[0,1,4,1,1],16],[[0,1,4,1,2],9],[[0,1,4,1,0],15],[[0,1,3,0,3],3],[[0,1,3,0,1],5],[[0,1,3,0,2],5],[[0,1,3,0,0],6],[[0,1,3,1,1],8],[[0,1,3,1,0],1],[[0,2,1,0,1],1],[[0,2,1,0,2],9],[[0,2,1,0,0],11],[[0,2,1,1,3],1],[[0,2,1,1,1],10],[[0,2,1,1,2],7],[[0,2,1,1,0],5],[[0,2,2,0,1],1],[[0,2,2,0,2],4],[[0,2,2,0,0],2],[[0,2,2,1,3],1],[[0,2,2,1,1],1],[[0,2,2,1,2],2],[[0,2,2,1,0],2],[[0,2,0,0,3],1],[[0,2,0,0,1],2],[[0,2,0,0,2],4],[[0,2,0,0,0],11],[[0,2,0,1,1],2],[[0,2,0,1,0],4],[[0,2,4,0,3],3],[[0,2,4,0,1],8],[[0,2,4,0,2],11],[[0,2,4,0,0],18],[[0,2,4,1,3],1],[[0,2,4,1,1],5],[[0,2,4,1,2],13],[[0,2,4,1,0],17],[[0,2,3,0,3],3],[[0,2,3,0,1],8],[[0,2,3,0,2],17],[[0,2,3,0,0],4],[[0,2,3,1,3],1],[[0,2,3,1,1],9],[[0,2,3,1,2],5],[[0,2,3,1,0],2],[[0,3,1,0,3],1],[[0,3,1,0,1],3],[[0,3,1,0,2],11],[[0,3,1,0,0],13],[[0,3,1,1,3],1],[[0,3,1,1,1],7],[[0,3,1,1,2],8],[[0,3,1,1,0],6],[[0,3,2,0,2],3],[[0,3,2,0,0],5],[[0,3,2,1,1],1],[[0,3,2,1,2],1],[[0,3,0,0,3],1],[[0,3,0,0,1],2],[[0,3,0,0,2],4],[[0,3,0,0,0],9],[[0,3,0,1,1],3],[[0,3,0,1,2],1],[[0,3,0,1,0],3],[[0,3,4,0,3],2],[[0,3,4,0,1],6],[[0,3,4,0,2],9],[[0,3,4,0,0],21],[[0,3,4,1,3],2],[[0,3,4,1,1],5],[[0,3,4,1,2],2],[[0,3,4,1,0],10],[[0,3,3,0,3],4],[[0,3,3,0,1],14],[[0,3,3,0,2],20],[[0,3,3,0,0],14],[[0,3,3,1,3],2],[[0,3,3,1,1],11],[[0,3,3,1,2],9],[[0,3,3,1,0],8],[[0,4,1,0,3],2],[[0,4,1,0,1],13],[[0,4,1,0,2],14],[[0,4,1,0,0],19],[[0,4,1,1,3],1],[[0,4,1,1,1],18],[[0,4,1,1,2],14],[[0,4,1,1,0],18],[[0,4,2,0,1],1],[[0,4,2,0,2],2],[[0,4,2,0,0],4],[[0,4,2,1,1],2],[[0,4,2,1,2],1],[[0,4,2,1,0],3],[[0,4,0,0,3],1],[[0,4,0,0,1],5],[[0,4,0,0,2],5],[[0,4,0,0,0],14],[[0,4,0,1,3],2],[[0,4,0,1,1],7],[[0,4,0,1,2],8],[[0,4,0,1,0],16],[[0,4,4,0,3],1],[[0,4,4,0,1],10],[[0,4,4,0,2],21],[[0,4,4,0,0],21],[[0,4,4,1,3],2],[[0,4,4,1,1],11],[[0,4,4,1,2],13],[[0,4,4,1,0],26],[[0,4,3,0,3],2],[[0,4,3,0,1],14],[[0,4,3,0,2],23],[[0,4,3,0,0],24],[[0,4,3,1,3],2],[[0,4,3,1,1],18],[[0,4,3,1,2],18],[[0,4,3,1,0],25],[[2,0,1,0,1],1],[[2,0,1,1,1],2],[[2,0,1,1,0],1],[[2,0,0,1,1],2],[[2,0,0,1,2],1],[[2,0,4,0,3],1],[[2,0,4,0,1],1],[[2,0,4,0,2],1],[[2,0,4,0,0],3],[[2,0,4,1,2],1],[[2,0,3,0,1],2],[[2,0,3,0,2],1],[[2,0,3,0,0],1],[[2,0,3,1,2],1],[[2,0,3,1,0],2],[[2,1,1,0,3],1],[[2,1,1,0,1],8],[[2,1,1,0,2],1],[[2,1,1,0,0],3],[[2,1,1,1,3],2],[[2,1,1,1,1],12],[[2,1,1,1,2],2],[[2,1,1,1,0],3],[[2,1,2,0,1],1],[[2,1,2,0,2],1],[[2,1,2,1,0],1],[[2,1,0,0,3],1],[[2,1,0,0,1],6],[[2,1,0,0,0],5],[[2,1,0,1,3],1],[[2,1,0,1,1],9],[[2,1,0,1,0],3],[[2,1,4,0,1],8],[[2,1,4,0,2],4],[[2,1,4,0,0],1],[[2,1,4,1,3],3],[[2,1,4,1,1],12],[[2,1,4,1,2],2],[[2,1,4,1,0],6],[[2,1,3,0,3],7],[[2,1,3,0,1],21],[[2,1,3,0,2],7],[[2,1,3,0,0],12],[[2,1,3,1,3],2],[[2,1,3,1,1],22],[[2,1,3,1,0],10],[[2,2,1,0,1],4],[[2,2,1,0,0],2],[[2,2,1,1,1],10],[[2,2,1,1,2],1],[[2,2,1,1,0],2],[[2,2,2,0,0],2],[[2,2,0,0,1],1],[[2,2,0,0,2],1],[[2,2,0,0,0],4],[[2,2,0,1,3],1],[[2,2,0,1,1],6],[[2,2,0,1,2],2],[[2,2,0,1,0],4],[[2,2,4,0,3],2],[[2,2,4,0,1],6],[[2,2,4,0,2],2],[[2,2,4,0,0],7],[[2,2,4,1,3],1],[[2,2,4,1,1],10],[[2,2,4,1,2],1],[[2,2,4,1,0],3],[[2,2,3,0,3],1],[[2,2,3,0,1],11],[[2,2,3,0,2],6],[[2,2,3,0,0],5],[[2,2,3,1,3],2],[[2,2,3,1,1],14],[[2,2,3,1,2],2],[[2,2,3,1,0],7],[[2,3,1,0,1],2],[[2,3,1,0,2],2],[[2,3,1,0,0],2],[[2,3,1,1,1],5],[[2,3,1,1,0],1],[[2,3,2,1,0],1],[[2,3,0,0,1],1],[[2,3,0,0,0],2],[[2,3,0,1,3],1],[[2,3,0,1,1],2],[[2,3,0,1,2],1],[[2,3,0,1,0],1],[[2,3,4,0,1],1],[[2,3,4,0,2],1],[[2,3,4,0,0],2],[[2,3,4,1,3],1],[[2,3,4,1,1],7],[[2,3,4,1,2],1],[[2,3,4,1,0],5],[[2,3,3,0,1],6],[[2,3,3,0,2],2],[[2,3,3,0,0],1],[[2,3,3,1,3],1],[[2,3,3,1,1],9],[[2,3,3,1,2],2],[[2,3,3,1,0],11],[[2,4,1,0,0],2],[[2,4,1,1,1],4],[[2,4,1,1,0],4],[[2,4,0,0,1],2],[[2,4,0,0,2],1],[[2,4,0,0,0],2],[[2,4,0,1,3],2],[[2,4,0,1,1],1],[[2,4,4,0,1],1],[[2,4,4,0,0],1],[[2,4,4,1,1],4],[[2,4,4,1,2],1],[[2,4,4,1,0],2],[[2,4,3,0,3],2],[[2,4,3,0,1],3],[[2,4,3,0,2],1],[[2,4,3,0,0],3],[[2,4,3,1,1],7],[[2,4,3,1,2],3],[[2,4,3,1,0],3],[[1,0,1,0,3],2],[[1,0,1,0,1],3],[[1,0,1,0,2],6],[[1,0,1,0,0],4],[[1,0,1,1,3],2],[[1,0,1,1,1],7],[[1,0,1,1,0],1],[[1,0,2,0,2],1],[[1,0,2,0,0],1],[[1,0,2,1,1],1],[[1,0,2,1,2],1],[[1,0,2,1,0],1],[[1,0,0,0,1],2],[[1,0,0,0,2],1],[[1,0,0,0,0],2],[[1,0,0,1,3],1],[[1,0,0,1,1],4],[[1,0,0,1,2],2],[[1,0,0,1,0],2],[[1,0,4,0,3],1],[[1,0,4,0,1],3],[[1,0,4,0,2],3],[[1,0,4,0,0],4],[[1,0,4,1,1],9],[[1,0,4,1,2],2],[[1,0,4,1,0],5],[[1,0,3,0,1],8],[[1,0,3,0,2],4],[[1,0,3,0,0],4],[[1,0,3,1,3],3],[[1,0,3,1,1],15],[[1,0,3,1,2],4],[[1,0,3,1,0],8],[[1,1,1,0,3],9],[[1,1,1,0,1],10],[[1,1,1,0,2],14],[[1,1,1,0,0],13],[[1,1,1,1,3],8],[[1,1,1,1,1],22],[[1,1,1,1,2],8],[[1,1,1,1,0],7],[[1,1,2,0,1],1],[[1,1,2,0,2],2],[[1,1,2,0,0],3],[[1,1,2,1,3],1],[[1,1,2,1,1],3],[[1,1,2,1,2],1],[[1,1,2,1,0],2],[[1,1,0,0,3],1],[[1,1,0,0,1],6],[[1,1,0,0,2],3],[[1,1,0,0,0],8],[[1,1,0,1,3],5],[[1,1,0,1,1],9],[[1,1,0,1,2],1],[[1,1,0,1,0],6],[[1,1,4,0,3],5],[[1,1,4,0,1],19],[[1,1,4,0,2],10],[[1,1,4,0,0],18],[[1,1,4,1,3],3],[[1,1,4,1,1],22],[[1,1,4,1,2],5],[[1,1,4,1,0],15],[[1,1,3,0,3],8],[[1,1,3,0,1],27],[[1,1,3,0,2],17],[[1,1,3,0,0],13],[[1,1,3,1,3],5],[[1,1,3,1,1],35],[[1,1,3,1,2],12],[[1,1,3,1,0],12],[[1,2,1,0,3],3],[[1,2,1,0,1],16],[[1,2,1,0,2],13],[[1,2,1,0,0],11],[[1,2,1,1,3],2],[[1,2,1,1,1],12],[[1,2,1,1,2],4],[[1,2,1,1,0],3],[[1,2,2,1,1],1],[[1,2,2,1,0],4],[[1,2,0,0,3],2],[[1,2,0,0,1],6],[[1,2,0,0,2],3],[[1,2,0,0,0],9],[[1,2,0,1,3],5],[[1,2,0,1,1],7],[[1,2,0,1,2],2],[[1,2,0,1,0],4],[[1,2,4,0,3],2],[[1,2,4,0,1],8],[[1,2,4,0,2],15],[[1,2,4,0,0],14],[[1,2,4,1,3],3],[[1,2,4,1,1],11],[[1,2,4,1,2],6],[[1,2,4,1,0],10],[[1,2,3,0,3],7],[[1,2,3,0,1],10],[[1,2,3,0,2],18],[[1,2,3,0,0],13],[[1,2,3,1,3],2],[[1,2,3,1,1],19],[[1,2,3,1,2],15],[[1,2,3,1,0],8],[[1,3,1,0,3],3],[[1,3,1,0,1],3],[[1,3,1,0,2],5],[[1,3,1,0,0],4],[[1,3,1,1,1],5],[[1,3,1,1,2],2],[[1,3,1,1,0],7],[[1,3,2,0,1],1],[[1,3,2,0,2],1],[[1,3,2,0,0],1],[[1,3,2,1,1],1],[[1,3,2,1,2],1],[[1,3,0,0,1],1],[[1,3,0,0,0],2],[[1,3,0,1,1],3],[[1,3,4,0,3],3],[[1,3,4,0,1],2],[[1,3,4,0,2],2],[[1,3,4,0,0],6],[[1,3,4,1,3],1],[[1,3,4,1,1],9],[[1,3,4,1,2],1],[[1,3,4,1,0],7],[[1,3,3,0,3],5],[[1,3,3,0,1],14],[[1,3,3,0,2],14],[[1,3,3,0,0],8],[[1,3,3,1,3],3],[[1,3,3,1,1],10],[[1,3,3,1,2],7],[[1,3,3,1,0],6],[[1,4,1,0,1],5],[[1,4,1,0,2],3],[[1,4,1,0,0],5],[[1,4,1,1,3],1],[[1,4,1,1,1],8],[[1,4,1,1,2],4],[[1,4,1,1,0],8],[[1,4,2,0,0],1],[[1,4,2,1,1],1],[[1,4,0,0,1],4],[[1,4,0,0,2],3],[[1,4,0,0,0],5],[[1,4,0,1,3],1],[[1,4,0,1,1],2],[[1,4,0,1,0],2],[[1,4,4,0,3],2],[[1,4,4,0,1],5],[[1,4,4,0,2],4],[[1,4,4,0,0],2],[[1,4,4,1,1],4],[[1,4,4,1,2],4],[[1,4,4,1,0],10],[[1,4,3,0,3],4],[[1,4,3,0,1],9],[[1,4,3,0,2],11],[[1,4,3,0,0],15],[[1,4,3,1,1],14],[[1,4,3,1,2],2],[[1,4,3,1,0],17]];
+const AX=['学歴','年齢','地域','性別','投票先'],VAL=[['初等','中等','高等'],['10代','20代','30代','40代','50歳〜'],['北部','中部','首都圏','サンティアゴ市','南部'],['女','男'],['賛成','反対','未定','棄権']],HUE=['#ffd24a','#8fe0a0','#c9a6ff','#ff9be0','#5fe0e0'],COL=['#f2a33c','#4f9fe8','#a3adc0','#5f6a80'];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id),FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,c,z,al){ ctx.fillStyle=c; ctx.font=(z||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+const SP=[165,95,95,190,110],U=1<<20,pos=(j,v)=>(v-(VAL[j].length-1)/2)*SP[j];
+let ord=[0,4,1,2,3],d=2,win=[-1,-1,-1,-1,-1],pick=-1,playing=true,auto=true,cap='',si=0,st0=0,M=[],old=null,blend=1,rot=0,cells=[],total=0,vd=2;
+// 落とした軸は足し合わせる。窓があれば、その値の人だけを足す
+function add(){ const vis=ord.slice(0,d),m=new Map(); total=0; for(const [c,n] of T){ if(win.some((w,j)=>w>=0&&!vis.includes(j)&&c[j]!==w)) continue; const k=vis.map(j=>c[j]).join(); let o=m.get(k); if(!o){ o={c:c.map((v,j)=>vis.includes(j)?v:-1),n:0,v:[0,0,0,0]}; m.set(k,o); } o.n+=n; o.v[c[4]]+=n; total+=n; } cells=[...m.values()]; }
+function sh(a,b){ for(let j=0;j<5;j++){ M[a][j]-=M[b][j]>>7; M[b][j]+=M[a][j]>>7; } }
+const PL=[[0,2,1],[1,3,2],[2,4,2]];
+function view(){ if(M.length){ old=[0,1,2].map(k=>Float64Array.from(M[k])); if(vd<3) old[2].fill(0); blend=0; } M=[0,1,2,3,4].map(k=>{ const r=new Int32Array(5); r[ord[k]]=U; return r; }); rot=0; vd=d; if(d>2) for(let i=0;i<40;i++) sh(1,2); if(d>2) for(let i=0;i<50;i++) sh(0,2); add(); ui(); }
+function turn(){ if(d<3) return; PL.slice(0,d-2).forEach(([a,b,m])=>{ if(rot%(m*2)===0) sh(a,b); }); if(d>3&&rot%9===0) sh(1,2); rot++; }
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); const e=blend*blend*(3-2*blend),W=[0,1,2].map(k=>Array.from({length:5},(_,j)=>{ const a=(k<2||d>2)?M[k][j]/U:0; return (old&&blend<1?old[k][j]/U*(1-e)+a*e:a)*(ord.indexOf(j)<d||blend<1?1:0); })),vis=ord.slice(0,d),S=d===2?1.15:d===3?.95:.68,CX=500,CY=d>3?400:375;
+  const P=c=>[0,1,2].map(k=>c.reduce((s,v,j)=>v<0?s:s+W[k][j]*pos(j,v)*(k===1&&j===4?-1:1)*S,0)),at=(p)=>[CX+p[0],CY-p[1]];
+  const mx=Math.max(1,...cells.map(o=>o.n)),R0=d===2?46:d===3?34:d===4?26:20;
+  const Q=cells.map(o=>({o,p:P(o.c)})),ix=new Map(Q.map(q=>[q.o.c.join(),q]));
+  ctx.strokeStyle='#33405c'; ctx.lineWidth=1; ctx.globalAlpha=d>4?.4:.8; ctx.beginPath(); for(const q of Q) for(const j of vis){ const c=q.o.c.slice(); c[j]++; const r=ix.get(c.join()); if(r){ const a=at(q.p),b=at(r.p); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); } } ctx.stroke(); ctx.globalAlpha=1;
+  Q.sort((a,b)=>a.p[2]-b.p[2]); for(const {o,p} of Q){ const [x,y]=at(p),r=Math.max(1.5,R0*Math.sqrt(o.n/mx)*(1+p[2]/1600)); let a=-Math.PI/2; ctx.globalAlpha=.93; for(let v=0;v<4;v++){ if(!o.v[v]) continue; const b=a+2*Math.PI*o.v[v]/o.n; ctx.fillStyle=COL[v]; ctx.beginPath(); if(o.v[v]<o.n) ctx.moveTo(x,y); ctx.arc(x,y,r,a,b); ctx.fill(); a=b; } ctx.globalAlpha=1; ctx.strokeStyle='#0b1220'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.stroke(); }
+  if(d===2&&blend>=1&&vis.includes(4)){ const j=vis.find(k=>k!==4); for(const {o,p} of Q){ const s=Q.filter(q=>q.o.c[j]===o.c[j]).reduce((t,q)=>t+q.o.n,0),[x,y]=at(p); text(Math.round(100*o.n/s)+'%',x,y+7,'#fff',20,'center'); } }
+  const co=vis.map(j=>[-1,1].map(s=>s)),low=[0,1,2,3,4].map(j=>vis.includes(j)?0:-1); vis.forEach((j,k)=>{ const n=VAL[j].length; const c0=low.slice(); if(d===2) vis.forEach(m=>{ if(m!==j&&m===4) c0[m]=3; }); for(let v=0;v<n;v++){ const c=c0.slice(); c[j]=v; const p=P(c),q=P(c.map((w,m)=>m===j?0:w)),o=at(p); let dx=0,dy=0; if(d===2){ if(k===0) dy=(R0+26); else dx=-(R0+34); } else { const l=Math.hypot(p[0],p[1])||1; dx=p[0]/l*44; dy=-p[1]/l*30+5; if(!v) dy-=k*17-10; } text(VAL[j][v],Math.max(44,Math.min(910,o[0]+dx)),Math.max(94,Math.min(632,o[1]+dy)),HUE[j],d>3?14:17,'center'); } });
+  ctx.fillStyle='rgba(11,18,32,.8)'; ctx.fillRect(0,0,960,78); ctx.fillRect(0,646,960,74); text(d+' 次元で止める',24,40,'#ffe45c',26); let X=24; const put=(s,c)=>{ text(s,X,68,c,17); X+=ctx.measureText(s).width+10; }; put('見る軸：','#dfe5f0'); vis.forEach(j=>put(AX[j],HUE[j])); if(d<5){ X+=14; put('落とした軸：','#9aa5ba'); ord.slice(d).forEach(j=>put(AX[j]+(win[j]>=0?'＝'+VAL[j][win[j]]+'だけ':'（足す）'),win[j]>=0?'#ffb29a':'#9aa5ba')); }
+  X=936; [3,2,1,0].forEach(v=>{ text(VAL[4][v],X,38,'#dfe5f0',16,'right'); X-=40; ctx.fillStyle=COL[v]; ctx.beginPath(); ctx.arc(X-2,32,7,0,7); ctx.fill(); X-=26; });
+  if(cap) text(cap,480,690,'#fff',21,'center'); $('r-n').textContent=total.toLocaleString()+' / 2,521 人'; $('r-c').textContent=cells.length.toLocaleString(); }
+function mk(p,s,f,cl){ const b=document.createElement('button'); b.textContent=s; b.onclick=()=>{ manual(); f(); }; if(cl) b.className=cl; p.appendChild(b); return b; }
+function ui(){ const q=$('dims'); q.querySelectorAll('button').forEach(b=>b.remove()); for(let k=2;k<6;k++) mk(q,k+' 次元',()=>{ d=k; view(); },k===d?'on':'').setAttribute('aria-pressed',k===d);
+  const a=$('axes'); a.textContent=''; const lab=(p,s)=>{ const e=document.createElement('span'); e.textContent=s; p.appendChild(e); }; lab(a,'見る軸'); ord.forEach((k,i)=>{ if(i===d){ const e=document.createElement('span'); e.className='bar'; a.appendChild(e); lab(a,'落とす軸'); } mk(a,AX[k],()=>{ if(pick<0){ pick=i; ui(); } else { [ord[pick],ord[i]]=[ord[i],ord[pick]]; pick=-1; view(); } },(i<d?'in ':'')+(i===pick?'pick':'')); });
+  const w=$('wins'); w.textContent=''; lab(w,d<5?'窓':'窓：落とした軸はない'); ord.slice(d).forEach(j=>{ const l=document.createElement('label'); l.textContent=AX[j]; const s=document.createElement('select'); ['全部足す',...VAL[j]].forEach((t,i)=>{ const o=document.createElement('option'); o.value=i-1; o.textContent=t; s.appendChild(o); }); s.value=win[j]; s.onchange=()=>{ manual(); win[j]=+s.value; add(); ui(); }; l.appendChild(s); w.appendChild(l); });
+  $('auto').className=auto?'on':''; $('play').textContent=playing?'止める':'再生'; }
+const o_=[-1,-1,-1,-1,-1],SHOW=[[2,[0,4,1,2,3],o_,9,'学歴が上がるほど、反対の割合が増える（26 → 38 → 51 %）'],[2,[1,4,0,2,3],o_,10,'年齢が上がるほど、賛成の割合が増える（30 → 42 %）'],[2,[1,4,0,2,3],[0,-1,-1,-1,-1],11,'初等教育の人だけにすると、年齢の傾きが消える'],[2,[1,4,0,2,3],[1,-1,-1,-1,-1],9,'中等教育の人だけなら、傾きは残る'],[2,[1,0,4,2,3],o_,10,'種あかし。年齢の高い組には、初等教育の人が多い'],[3,[1,4,0,2,3],o_,14,'3 次元。学歴の軸を足すと、三つの面に分かれる'],[4,[1,4,0,2,3],o_,14,'4 次元。地域の軸も足して回す'],[5,[1,4,0,2,3],o_,16,'5 次元。人のいる升目は、600 のうち 443']];
+function scene(i){ si=i%SHOW.length; const s=SHOW[si]; d=s[0]; ord=s[1].slice(); win=s[2].slice(); cap=s[4]; st0=0; pick=-1; view(); }
+function manual(){ auto=false; cap=''; }
+let last=0,acc=0; function loop(now){ const dt=Math.min(50,now-last); last=now; if(blend<1) blend=Math.min(1,blend+dt/900); if(playing){ acc+=dt; while(acc>16){ acc-=16; if(blend>=1) turn(); } if(auto&&(st0+=dt)>SHOW[si][3]*1000) scene(si+1); } draw(); requestAnimationFrame(loop); }
+$('auto').onclick=()=>{ auto=true; playing=true; scene(0); }; $('play').onclick=()=>{ playing=!playing; ui(); };
+scene(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
