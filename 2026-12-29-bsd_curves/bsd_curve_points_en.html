@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growing Points on Elliptic Curves by Addition</title>
+<meta name="claude:search" content="A moving figure with three elliptic curves on one plane. Rational points are joined by lines and added to make new points, starting from two, one and zero independent points. Pause, single step and speed controls.">
+<style>
+:root{--bg:#10151c;--panel:#18202a;--line:#33404f;--text:#e8edf2;--sub:#a3b0bd;--a:#f2b441;--b:#55c2b0;--c:#8fa8f5;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+main{max-width:820px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:22px;line-height:1.4;margin:0 0 12px}
+canvas{display:block;width:100%;background:var(--panel);border-radius:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 20px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub)}
+input{width:120px;accent-color:var(--a)}
+p{margin:0 0 12px;max-width:42em}
+.note{color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Growing Points on Elliptic Curves by Addition</h1>
+<canvas id="cv" role="img" aria-label="Adding points on three elliptic curves to make new ones"></canvas>
+<div class="ctl">
+<button id="play">Pause</button><button id="step">One step</button><button id="reset">Restart</button>
+<label>Speed<input id="spd" type="range" min="1" max="5" value="3"></label>
+</div>
+<p>Three elliptic curves d·Y² = 4x³ + 4x² − 8x + 1, for d = 1, −1 and −2, are drawn on one plane. Every dot is a point whose x and Y are both fractions.</p>
+<p>Join two points with a line and it meets the curve in one more place. Flip that place over the x-axis and you have the sum of the two points. To add a point to itself, use the tangent.</p>
+<p>d = 1 starts from two points, P and Q, so its points grow in two directions. d = −1 starts from one point, R, and grows in one direction only. d = −2 has no point to start from. These are the 2, 1 and 0 independent steps.</p>
+<p class="note">Numerators and denominators are kept as integers and become decimals only when placed on screen. Points outside the frame are counted too. The numbers of steps are known values added as labels. This is not a proof or a claim.</p>
+</main>
+<script>
+// 分数は [分子, 分母] の整数の組。計算はすべて整数
+const gcd=(a,b)=>{if(a<0n)a=-a;while(b){[a,b]=[b,a%b];}return a;};
+const fr=(n,d=1n)=>{if(d<0n){n=-n;d=-d;}const g=gcd(n,d)||1n;return [n/g,d/g];};
+const ad=(a,b)=>fr(a[0]*b[1]+b[0]*a[1],a[1]*b[1]),ng=a=>[-a[0],a[1]],sb=(a,b)=>ad(a,ng(b)),mu=(a,b)=>fr(a[0]*b[0],a[1]*b[1]),dv=(a,b)=>fr(a[0]*b[1],a[1]*b[0]),I=n=>[BigInt(n),1n];
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const f=x=>ad(mu(ad(mu(ad(mu(I(4),x),I(4)),x),I(-8)),x),I(1));
+function plus(d,A,B){
+  const l=same(A.x,B.x)?dv(ad(mu(ad(mu(I(12),A.x),I(8)),A.x),I(-8)),mu(I(2*d),A.y)):dv(sb(B.y,A.y),sb(B.x,A.x));
+  const x=sb(sb(dv(sb(mu(I(d),mu(l,l)),I(4)),I(4)),A.x),B.x);
+  return {x,y:ng(ad(mu(l,sb(x,A.x)),A.y))};
+}
+const neg=p=>({x:p.x,y:ng(p.y)}),onC=(d,p)=>same(mu(I(d),mu(p.y,p.y)),f(p.x));
+const D=[1,-1,-2],NMAX=4;
+// 手順：箱の大きさ N を 1 から 4 へ広げ、既にある点に始点を一つ足す
+const know=new Map(),plan=[],key=(m,n)=>m+','+n;
+const P={x:I(-1),y:I(3)},Q={x:I(0),y:I(1)},R={x:fr(-13n,4n),y:fr(33n,4n)};
+function nm(m,n){const t=(c,s)=>c?(Math.abs(c)===1?'':Math.abs(c))+s:'';const a=t(m,'P'),b=t(n,'Q');return (m<0?'−':'')+a+(b?(n<0?'−':a?'+':'')+b:'');}
+{
+  const put=(m,n,p)=>{know.set(key(m,n),p);know.set(key(-m,-n),neg(p));};
+  put(1,0,P);put(0,1,Q);const mr=[null,R];
+  for(let N=1;N<=NMAX;N++){
+    if(N>1){mr[N]=plus(-1,mr[N-1],R);plan.push({i:1,A:mr[N-1],B:R,C:mr[N],t:(N===2?'':N-1)+'R + R = '+N+'R'});}
+    let todo=[];for(let m=0;m<=N;m++)for(let n=-N;n<=N;n++)if((m>0||n>0)&&!know.has(key(m,n)))todo.push([m,n]);
+    while(todo.length){
+      const rest=[];
+      for(const [m,n] of todo){
+        let hit=null;
+        for(const [u,v,g] of [[1,0,P],[0,1,Q],[0,-1,neg(Q)],[-1,0,neg(P)]]){const k=know.get(key(m-u,n-v));if(k&&!hit)hit=[k,g,m-u,n-v,u,v];}
+        if(!hit){rest.push([m,n]);continue;}
+        const C=plus(1,hit[0],hit[1]);put(m,n,C);
+        plan.push({i:0,A:hit[0],B:hit[1],C,t:'('+nm(hit[2],hit[3])+') + ('+nm(hit[4],hit[5])+') = '+nm(m,n)});
+      }
+      todo=rest;
+    }
+  }
+}
+let pts,k,cur,t0,on=true,raf=0,hold=0;
+function reset(){pts=[[P,neg(P),Q,neg(Q)],[R,neg(R)],[]];k=0;cur=null;hold=0;next();}
+function next(){if(cur){pts[cur.i].push(cur.C,neg(cur.C));cur=null;}if(k<plan.length){cur=plan[k++];t0=0;return true;}return false;}
+// ここから観察者側の表示（座標の換算だけ小数を使う）
+const css=getComputedStyle(document.documentElement),V=s=>css.getPropertyValue(s).trim();
+const COL=[V('--a'),V('--b'),V('--c')],LINE=V('--line'),TXT=V('--text'),SUB=V('--sub');
+const num=a=>{let n=a[0],d=a[1];const s=n<0n;if(s)n=-n;const v=Number(n*1000000000n/d)/1e9;return s?-v:v;};
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W=0,H=0;
+const X0=-5.7,X1=4.6,Y0=-19.5,Y1=19.5,HEAD=88;
+const X=x=>(x-X0)/(X1-X0)*W,Y=y=>HEAD+(Y1-y)/(Y1-Y0)*(H-HEAD);
+const F=(s,b)=>{g.font=(b?'600 ':'')+s+'px "Hiragino Sans","Noto Sans JP",sans-serif';};
+function size(){const r=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=HEAD+Math.round(Math.max(360,W*0.72));cv.style.height=H+'px';cv.width=Math.round(W*r);cv.height=Math.round(H*r);g.setTransform(r,0,0,r,0,0);draw(1);}
+function curve(d,c){
+  g.strokeStyle=c;g.lineWidth=2;
+  const fx=x=>((4*x+4)*x-8)*x+1,zero=[];
+  for(let x=-4;x<3;x+=.01)if(fx(x)*fx(x+.01)<0){let a=x,b=x+.01;for(let j=0;j<40;j++){const m=(a+b)/2;if(fx(a)*fx(m)<=0)b=m;else a=m;}zero.push(a);}
+  const seg=d>0?[[zero[0],zero[1]],[zero[2],X1]]:[[X0,zero[0]],[zero[1],zero[2]]];
+  for(const [a,b] of seg)for(const s of [1,-1]){g.beginPath();for(let j=0;j<=160;j++){const u=(1-Math.cos(Math.PI*j/160))/2,x=a+(b-a)*u,y=s*Math.sqrt(Math.max(0,fx(x)/d));j?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y));}g.stroke();}
+}
+function dot(p,c,r){const x=num(p.x),y=num(p.y);if(x<X0||x>X1||y<Y0||y>Y1)return false;g.fillStyle=c;g.beginPath();g.arc(X(x),Y(y),r,0,7);g.fill();return true;}
+function tag(p,s,dx,dy){F(14,1);g.fillStyle=TXT;g.fillText(s,X(num(p.x))+dx,Y(num(p.y))+dy);}
+function draw(q){
+  g.clearRect(0,0,W,H);const sm=W<520;
+  g.save();g.beginPath();g.rect(0,HEAD,W,H-HEAD);g.clip();
+  g.strokeStyle=LINE;g.lineWidth=1;
+  g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.moveTo(X(0),HEAD);g.lineTo(X(0),H);g.stroke();
+  F(12);g.fillStyle=SUB;for(let x=-5;x<=4;x++)if(x){g.beginPath();g.moveTo(X(x),Y(0)-3);g.lineTo(X(x),Y(0)+3);g.stroke();}
+  g.fillText('x',W-14,Y(0)-8);g.fillText('Y',X(0)+7,HEAD+14);
+  g.globalAlpha=.6;D.forEach((d,i)=>curve(d,COL[i]));g.globalAlpha=1;
+  pts.forEach((a,i)=>a.forEach(p=>dot(p,COL[i],3.5)));
+  if(cur){
+    const c=COL[cur.i],ax=num(cur.A.x),ay=num(cur.A.y),bx=num(cur.B.x),by=num(cur.B.y),cx=num(cur.C.x),cy=num(cur.C.y);
+    const d=D[cur.i],l=ax===bx?((12*ax+8)*ax-8)/(2*d*ay):(by-ay)/(bx-ax),u=Math.min(1,q/.45);
+    // 直線：足す二点から両側へ伸びる
+    const mx=(ax+bx)/2,x0=mx+(X0-mx)*u,x1=mx+(X1-mx)*u;
+    g.strokeStyle=TXT;g.lineWidth=1.5;g.beginPath();g.moveTo(X(x0),Y(ay+l*(x0-ax)));g.lineTo(X(x1),Y(ay+l*(x1-ax)));g.stroke();
+    dot(cur.A,TXT,5);dot(cur.B,TXT,5);
+    if(q>.45){
+      const w=Math.min(1,(q-.45)/.3),yy=-cy+2*cy*w;
+      g.setLineDash([4,4]);g.beginPath();g.moveTo(X(cx),Y(-cy));g.lineTo(X(cx),Y(yy));g.stroke();g.setLineDash([]);
+      dot(neg(cur.C),c,5);
+      if(w>=1&&dot(cur.C,c,7)){g.strokeStyle=TXT;g.lineWidth=2;g.beginPath();g.arc(X(cx),Y(cy),7,0,7);g.stroke();}
+    }
+  }
+  tag(P,'P',-16,-6);tag(Q,'Q',8,-8);tag(R,'R',-18,-6);
+  g.restore();
+  // 上の帯：三本の数
+  const cw=(W-32)/3;
+  D.forEach((d,i)=>{
+    const x=16+i*cw,extra=cur&&cur.i===i&&q>=.75?2:0;
+    F(sm?13:15,1);g.fillStyle=COL[i];g.fillText('d = '+(d<0?'−':'')+Math.abs(d),x,24);
+    F(sm?13:15);g.fillStyle=TXT;g.fillText((pts[i].length+extra)+' points',x,44);
+  });
+  F(sm?13:15);g.fillStyle=cur?COL[cur.i]:TXT;
+  let s='All combinations up to 4 steps';
+  if(cur){s=cur.t;const x=num(cur.C.x),y=num(cur.C.y);if(q>=.75&&(x<X0||x>X1||y<Y0||y>Y1))s+=' (off frame)';}
+  g.fillText(s,16,72);
+}
+const spd=document.getElementById('spd'),play=document.getElementById('play');
+let q=0;
+function frame(t){
+  raf=0;if(!on)return;
+  const dt=t0?Math.min(60,t-t0):0;t0=t;
+  if(cur){
+    const full=(k<6?3200:k<14?1700:800)*[3,1.7,1,.5,.25][spd.value-1];
+    q+=dt/full;if(q>=1){next();q=0;t0=t;}
+  }else{hold+=dt;if(hold>6000){reset();q=0;}}
+  draw(q);raf=requestAnimationFrame(frame);
+}
+function setOn(v){on=v;play.textContent=on?'Pause':'Play';if(on&&!raf){t0=0;raf=requestAnimationFrame(frame);}}
+play.onclick=()=>setOn(!on);
+document.getElementById('step').onclick=()=>{setOn(false);if(q<1&&cur){q=1;}else if(next()){q=1;}else{reset();q=1;}draw(q);};
+document.getElementById('reset').onclick=()=>{reset();q=0;draw(0);};
+window.addEventListener('resize',size);
+reset();size();q=0;setOn(!matchMedia('(prefers-reduced-motion:reduce)').matches);
+</script>
+</body>
+</html>
